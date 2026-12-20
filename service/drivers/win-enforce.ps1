@@ -19,6 +19,20 @@ $denyIds = @('USB\Class_08', 'USB\Class_06', 'USB\MS_COMP_MTP', 'USBSTOR\Disk', 
 $wpdClass = '{eec5ad98-8080-425f-922a-dabf3de3f69a}'
 $removableGuids = @('{53f56307-b6bf-11d0-94f2-00a0c91efb8b}', '{6AC27878-A6FA-4155-BA85-F98F491D4F33}', '{F33FDC04-D1AC-4E8E-9A30-19BBD4B108AE}')
 
+# What Portlock itself switched off. On unlock only these are switched back on, so an adapter,
+# Bluetooth radio or sharing setting that the user turned off stays off.
+$stateDir = Join-Path $env:ProgramData 'Portlock'
+$stateFile = Join-Path $stateDir 'turned-off.json'
+$off = @{ net = @(); bluetooth = @(); sharing = $false }
+try {
+  if (Test-Path $stateFile) {
+    $saved = Get-Content $stateFile -Raw | ConvertFrom-Json
+    $off.net = @($saved.net | Where-Object { $_ })
+    $off.bluetooth = @($saved.bluetooth | Where-Object { $_ })
+    $off.sharing = [bool]$saved.sharing
+  }
+} catch { }
+
 function Set-List($path, $items) {
   if (Test-Path $path) { Remove-Item $path -Recurse -Force }
   New-Item $path -Force | Out-Null
@@ -26,7 +40,8 @@ function Set-List($path, $items) {
   foreach ($it in $items) { New-ItemProperty $path -Name ([string]$i) -Value $it -PropertyType String -Force | Out-Null; $i++ }
 }
 
-if ($plan.cleanup) {
+$cleanup = [bool]$plan.cleanup
+if ($cleanup) {
   Step 'policies' {
     if (Test-Path $restrict) { Remove-Item $restrict -Recurse -Force }
     foreach ($g in $removableGuids) { $p = Join-Path $removable $g; if (Test-Path $p) { Remove-Item $p -Recurse -Force } }
@@ -85,8 +100,14 @@ Step 'network' {
     if (-not $kind) { continue }
     $block = [bool]$plan.$kind
     $enabled = $a.AdminStatus -eq 'Up'
-    if ($block -and $enabled) { Disable-NetAdapter -Name $a.Name -Confirm:$false -ErrorAction Stop }
-    elseif (-not $block -and -not $enabled) { Enable-NetAdapter -Name $a.Name -Confirm:$false -ErrorAction Stop }
+    $key = [string]$a.InterfaceGuid
+    if ($block -and $enabled) {
+      Disable-NetAdapter -Name $a.Name -Confirm:$false -ErrorAction Stop
+      if ($off.net -notcontains $key) { $off.net = @($off.net) + $key }
+    } elseif (-not $block) {
+      if (-not $enabled -and ($off.net -contains $key)) { Enable-NetAdapter -Name $a.Name -Confirm:$false -ErrorAction Stop }
+      $off.net = @($off.net | Where-Object { $_ -ne $key })
+    }
   }
 }
 
@@ -94,8 +115,14 @@ Step 'bluetooth' {
   $radios = Get-PnpDevice -Class Bluetooth -ErrorAction Stop | Where-Object { $_.InstanceId -match '^(USB|PCI)\\' }
   foreach ($r in $radios) {
     $on = $r.Status -eq 'OK'
-    if ($plan.bluetooth -and $on) { pnputil /disable-device "$($r.InstanceId)" | Out-Null }
-    elseif (-not $plan.bluetooth -and -not $on -and $r.Status -ne 'Unknown') { pnputil /enable-device "$($r.InstanceId)" | Out-Null }
+    $key = [string]$r.InstanceId
+    if ($plan.bluetooth -and $on) {
+      pnputil /disable-device "$key" | Out-Null
+      if ($off.bluetooth -notcontains $key) { $off.bluetooth = @($off.bluetooth) + $key }
+    } elseif (-not $plan.bluetooth) {
+      if (-not $on -and $r.Status -ne 'Unknown' -and ($off.bluetooth -contains $key)) { pnputil /enable-device "$key" | Out-Null }
+      $off.bluetooth = @($off.bluetooth | Where-Object { $_ -ne $key })
+    }
   }
 }
 
@@ -103,12 +130,24 @@ Step 'sharing' {
   New-Item $cdpPolicy -Force | Out-Null
   if ($plan.sharing) { New-ItemProperty $cdpPolicy -Name EnableCdp -Value 0 -PropertyType DWord -Force | Out-Null }
   else { Remove-ItemProperty $cdpPolicy -Name EnableCdp -ErrorAction SilentlyContinue }
+  # Each user's own Nearby Sharing switch is only touched while locking, and when undoing our own lock.
+  $touchUsers = $plan.sharing -or $off.sharing
+  $off.sharing = [bool]$plan.sharing
   $v = if ($plan.sharing) { 0 } else { 1 }
-  foreach ($hive in (Get-ChildItem Registry::HKEY_USERS | Where-Object { $_.PSChildName -match '^S-1-5-21-\d+-\d+-\d+-\d+$' })) {
+  if ($touchUsers) { foreach ($hive in (Get-ChildItem Registry::HKEY_USERS | Where-Object { $_.PSChildName -match '^S-1-5-21-\d+-\d+-\d+-\d+$' })) {
     $cdp = "Registry::$($hive.Name)\Software\Microsoft\Windows\CurrentVersion\CDP"
     New-Item $cdp -Force | Out-Null
     New-ItemProperty $cdp -Name NearShareChannelUserAuthzPolicy -Value $v -PropertyType DWord -Force | Out-Null
     New-ItemProperty $cdp -Name CdpSessionUserAuthzPolicy -Value $v -PropertyType DWord -Force | Out-Null
+  } }
+}
+
+Step 'remember' {
+  if ($cleanup) {
+    if (Test-Path $stateFile) { Remove-Item $stateFile -Force }
+  } else {
+    New-Item $stateDir -ItemType Directory -Force | Out-Null
+    [pscustomobject]@{ net = @($off.net); bluetooth = @($off.bluetooth); sharing = $off.sharing } | ConvertTo-Json -Compress | Set-Content $stateFile -Encoding UTF8
   }
 }
 

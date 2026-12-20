@@ -89,8 +89,11 @@ through IOBluetooth, and AirDrop through the per-user Finder preference.
   kiosk or a lab machine).
 - **Read-only on Windows applies to all removable drives at once** while any read-only session is open, because Windows
   offers one policy for the whole class. On a Mac each volume is mounted read-only on its own.
-- **No password recovery, by design.** An administrator can uninstall Portlock, which undoes every rule, and install it
-  again with a new password.
+- **No password recovery, by design.** Uninstalling asks for the Portlock password, undoes every rule and forgets the
+  settings. If the password is lost, an administrator can still reset Portlock: on Windows delete the folder
+  `C:\ProgramData\Portlock` from an administrator prompt and restart the computer; on a Mac run
+  `sudo /Applications/Portlock.app/Contents/Resources/app.asar.unpacked/mac/uninstall.sh --purge`. Portlock then starts
+  fresh the next time it is opened and asks for a new password.
 
 ## Privacy
 

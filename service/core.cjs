@@ -176,11 +176,14 @@ class Core {
       const a = this.deviceAccess(d.id);
       if (a.allowed && a.why !== 'usb open' && a.why !== 'usb read-only') allow.push({ id: d.id, readOnly: a.mode === 'readonly' });
     }
+    // Read-only is one switch for every drive on Windows, so it is decided by the devices that are
+    // connected and allowed right now. Trusted devices that are not plugged in must not switch it off.
+    const anyReadOnly = allow.some((a) => a.readOnly);
     for (const t of this.config.trusted) if (!allow.some((a) => a.id === t.id)) allow.push({ id: t.id, readOnly: t.mode === 'readonly' });
     return {
       usb: {
         block: eff.channels.usb === 'locked',
-        readOnly: eff.channels.usb === 'readonly' || (eff.channels.usb === 'locked' && allow.length > 0 && allow.every((a) => a.readOnly)),
+        readOnly: eff.channels.usb === 'readonly' || (eff.channels.usb === 'locked' && anyReadOnly),
         allow,
       },
       wifi: eff.channels.wifi === 'locked',

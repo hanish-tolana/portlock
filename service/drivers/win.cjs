@@ -139,8 +139,11 @@ class WinDriver {
   }
 
   async apply(plan, { changed = true } = {}) {
+    // Allowed drives are restarted only when the USB rules changed, never because of a Wi-Fi switch or a schedule tick:
+    // a restart interrupts a copy in progress.
+    const usbChanged = JSON.stringify(this.lastPlan?.usb) !== JSON.stringify(plan.usb);
     this.lastPlan = plan;
-    const input = JSON.stringify({ ...plan, restartAllowed: changed });
+    const input = JSON.stringify({ ...plan, restartAllowed: changed && usbChanged });
     const out = await this.exec(this.powershell, ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', SCRIPT], { input });
     const result = safeJson(out);
     if (result?.errors?.length) throw new Error(result.errors.join('; '));

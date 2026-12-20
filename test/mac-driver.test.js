@@ -134,6 +134,8 @@ test('parsers read networksetup and dscl output', () => {
   const order = parseServiceOrder(ORDER);
   assert.deepStrictEqual(order.get('en7'), { service: 'USB 10/100/1000 LAN', enabled: true });
   assert.deepStrictEqual(parseServiceOrder('(*2) Ethernet\n(Hardware Port: Ethernet, Device: en5)\n').get('en5'), { service: 'Ethernet', enabled: false });
+  // macOS prints a switched-off service with a bare star, no number.
+  assert.deepStrictEqual(parseServiceOrder('(*) Ethernet\n(Hardware Port: Ethernet, Device: en5)\n').get('en5'), { service: 'Ethernet', enabled: false });
   assert.deepStrictEqual(parseUsers(USERS), ['alice', 'bob']);
   assert.strictEqual(portKind('Thunderbolt Ethernet'), 'lan');
   assert.strictEqual(portKind('Bluetooth PAN'), null);

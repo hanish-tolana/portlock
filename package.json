@@ -1,7 +1,7 @@
 {
   "name": "portlock",
   "productName": "Portlock",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Data leak prevention for Windows and Mac. USB drives and phones stay blocked until the password is typed; Wi-Fi, Ethernet, Bluetooth, AirDrop and Nearby Sharing can be locked too. Everything stays on the device.",
   "main": "desktop/main.cjs",
   "author": "hanish-tolana",
@@ -27,7 +27,9 @@
     "start": "electron . --fake-service",
     "start:real": "electron .",
     "service:fake": "node service/index.cjs --driver fake --dir .portlock-dev",
-    "dist": "electron-builder --publish never"
+    "dist": "electron-builder --publish never",
+    "qc": "node scripts/qc.mjs",
+    "smoke": "electron scripts/smoke.cjs --fake-service"
   },
   "desktop": {
     "width": 1180,
@@ -91,12 +93,15 @@
       "hardenedRuntime": false,
       "extendInfo": {
         "LSUIElement": false
-      }
+      },
+      "identity": "-"
     }
   },
   "overrides": {
     "tar": "^8.0.2",
     "minimatch@>=9.0.0": "^11.0.8",
-    "semver@>=7.0.0": "^7.8.6"
+    "semver@>=7.0.0": "^7.8.6",
+    "@electron/asar": "^4.3.4",
+    "glob@^7": "^14.0.6"
   }
 }

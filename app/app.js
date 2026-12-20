@@ -527,15 +527,19 @@ function renderActivity() {
 function renderSettings() {
   const s = state.status;
   if (!s) return;
-  const seg = initSegmented($('unlock-minutes'), (v) => {
-    if (Number(v) === s.unlockMinutes) return;
+  // Wired once: this function runs on every status update, and a second listener would ask for the password twice.
+  const minutes = $('unlock-minutes');
+  const seg = initSegmented(minutes, minutes._wired ? undefined : (v) => {
+    const current = state.status?.unlockMinutes;
+    if (Number(v) === current) return;
     withPassword('Change the default unlock time?', (auth) => call('setUnlockMinutes', { auth, minutes: Number(v) }))
       .then(() => capsule.show(`Default unlock: ${v} min`, { tone: 'ok' }))
       .catch((err) => {
-        seg.select(String(s.unlockMinutes));
+        seg.select(String(state.status?.unlockMinutes ?? current));
         quiet(err);
       });
   });
+  minutes._wired = true;
   seg.select(String(s.unlockMinutes));
   const facts = $('service-facts');
   facts.replaceChildren();
@@ -560,10 +564,8 @@ function renderSettings() {
       }),
       button('Remove service and every lock…', 'btn sm danger', () =>
         withPassword('Remove the protection service? Every lock is undone and macOS will ask for your Mac password.', async (auth) => {
-          const r = await call('check', { password: auth.password ?? '' }).catch((e) => {
-            if (auth.token) return { token: auth.token };
-            throw e;
-          });
+          // A recent password entry is remembered as a token; only check a password that was really typed.
+          const r = auth.token && !auth.password ? { token: auth.token } : await call('check', { password: auth.password ?? '' });
           const res = await bridge.macService('remove');
           if (!res.ok) throw new Error(res.error);
           return r;

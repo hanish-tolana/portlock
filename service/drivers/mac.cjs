@@ -38,11 +38,12 @@ function parseHardwarePorts(text) {
 }
 
 // "(1) Wi-Fi\n(Hardware Port: Wi-Fi, Device: en0)" pairs -> Map(device -> { service, enabled })
+// A service that is switched off is printed as "(*) Ethernet", with no number.
 function parseServiceOrder(text) {
   const map = new Map();
   const lines = String(text).split(/\r?\n/);
   for (let i = 0; i < lines.length - 1; i++) {
-    const head = /^\((\*?)\d+\)\s+(.+?)\s*$/.exec(lines[i]);
+    const head = /^\((\*?)\d*\)\s+(.+?)\s*$/.exec(lines[i]);
     if (!head) continue;
     const detail = /\(Hardware Port:\s*(.*?),\s*Device:\s*(\S*)\)/.exec(lines[i + 1]);
     if (!detail || !detail[2]) continue;

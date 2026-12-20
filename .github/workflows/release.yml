@@ -28,6 +28,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      - run: npm run qc
       - name: Build the Mac helper (DiskArbitration and Bluetooth)
         if: runner.os == 'macOS'
         run: |
@@ -47,6 +48,9 @@ jobs:
         run: npx electron-builder --publish never
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Check the Mac app's signature (Apple-silicon Macs refuse a broken one)
+        if: runner.os == 'macOS'
+        run: codesign --verify --deep --strict --all-architectures --verbose=2 dist/mac-universal/*.app
       - uses: actions/upload-artifact@v7
         with:
           name: installer-${{ matrix.os }}

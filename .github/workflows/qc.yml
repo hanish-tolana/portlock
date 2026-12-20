@@ -1,0 +1,140 @@
+name: Quality check
+
+# Runs on every change, every Monday morning, and on demand.
+# It fails (and GitHub emails the owner) when a test breaks, a file the app needs is missing,
+# a build tool gets a serious security advisory, the desktop app no longer opens cleanly,
+# or the published site or downloads stop working.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '17 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qc-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Tests and file checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: File, link and privacy checks
+        run: npm run qc
+      - name: Security advisories (any severity)
+        run: npm audit
+
+  desktop:
+    name: Desktop app opens (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: npm
+      - run: npm ci
+      - name: Check the Windows enforcement script parses
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $errors = $null; $tokens = $null
+          [void][System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path service/drivers/win-enforce.ps1), [ref]$tokens, [ref]$errors)
+          if ($errors.Count) { $errors | ForEach-Object { Write-Host $_.Message }; exit 1 }
+          Write-Host "win-enforce.ps1 parses with no errors"
+      - name: Check the Mac scripts and service files
+        if: runner.os == 'macOS'
+        run: |
+          bash -n mac/install.sh
+          bash -n mac/uninstall.sh
+          plutil -lint mac/*.plist
+      - name: Build the Mac helper (DiskArbitration and Bluetooth)
+        if: runner.os == 'macOS'
+        run: |
+          swiftc -O \
+            -target x86_64-apple-macos12 \
+            -framework DiskArbitration -framework IOKit -framework IOBluetooth \
+            -o mac/portlock-helper-x86_64 mac/portlock-helper.swift
+          swiftc -O \
+            -target arm64-apple-macos12 \
+            -framework DiskArbitration -framework IOKit -framework IOBluetooth \
+            -o mac/portlock-helper-arm64 mac/portlock-helper.swift
+          lipo -create -output mac/portlock-helper mac/portlock-helper-x86_64 mac/portlock-helper-arm64
+          rm mac/portlock-helper-x86_64 mac/portlock-helper-arm64
+          chmod +x mac/portlock-helper mac/install.sh mac/uninstall.sh
+          file mac/portlock-helper
+      - name: Make sure the Electron runtime is installed
+        run: node node_modules/electron/install.js
+      - name: Open the app and look for errors
+        run: npm run smoke
+      - name: Build the real installer (same command as a release)
+        run: npx electron-builder --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Check the Windows installer and start the built app
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          ls -l dist/*.exe
+          exe=$(ls dist/win-unpacked/*.exe | head -n 1)
+          "$exe" --fake-service &
+          pid=$!
+          sleep 15
+          kill -0 "$pid" || { echo "The built app closed by itself within 15 seconds"; exit 1; }
+          kill "$pid" || true
+          echo "The built Windows app starts and keeps running"
+      - name: Check the Mac installer and start the built app
+        if: runner.os == 'macOS'
+        run: |
+          ls -l dist/*.dmg
+          hdiutil verify dist/*.dmg
+          hdiutil attach dist/*.dmg -nobrowse -readonly -mountpoint /tmp/qc-dmg
+          app=$(ls -d /tmp/qc-dmg/*.app | head -n 1)
+          bin="$app/Contents/MacOS/$(defaults read "$app/Contents/Info" CFBundleExecutable)"
+          archs=$(lipo -archs "$bin")
+          echo "Architectures: $archs"
+          case "$archs" in *x86_64*arm64*|*arm64*x86_64*) ;; *) echo "The Mac app is not universal (Intel + Apple silicon)"; exit 1 ;; esac
+          test -f "$app/Contents/Resources/app.asar"
+          # Apple-silicon Macs refuse an app whose signature is missing or broken ("damaged, can't be opened").
+          # The app is signed ad hoc (no paid certificate); this checks the signature is valid for both chip types.
+          codesign --verify --deep --strict --all-architectures --verbose=2 "$app"
+          codesign -dv "$app" 2>&1 | grep -E "Signature|Identifier|Format"
+          cp -R "$app" /tmp/qc-app.app
+          hdiutil detach /tmp/qc-dmg
+          test -x "/tmp/qc-app.app/Contents/Resources/app.asar.unpacked/mac/portlock-helper"
+          "/tmp/qc-app.app/Contents/MacOS/$(basename "$bin")" --fake-service &
+          pid=$!
+          sleep 15
+          kill -0 "$pid" || { echo "The built app closed by itself within 15 seconds"; exit 1; }
+          kill "$pid" || true
+          echo "The built Mac app is universal, starts and keeps running"
+
+  live:
+    name: Published site and downloads
+    # Not on pull requests, and not on pushes: the site needs a few minutes to update after a push.
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+      - run: node scripts/qc.mjs --live
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

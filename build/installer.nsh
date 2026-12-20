@@ -6,6 +6,9 @@
 !macro customInstall
   ; Run the service as SYSTEM at every startup, and right now.
   nsExec::ExecToLog 'schtasks /Create /F /TN "Portlock" /SC ONSTART /RU "SYSTEM" /RL HIGHEST /TR "\"$INSTDIR\resources\app.asar.unpacked\service\run-service.cmd\""'
+  ; A task made by schtasks does not start on battery, stops when the laptop is unplugged and is ended after 3 days.
+  ; The service must run always, and come back by itself if it ever stops.
+  nsExec::ExecToLog 'powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$s = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit ([TimeSpan]::Zero) -RestartCount 100 -RestartInterval (New-TimeSpan -Minutes 1) -StartWhenAvailable; Set-ScheduledTask -TaskName Portlock -Settings $s"'
   nsExec::ExecToLog 'schtasks /Run /TN "Portlock"'
   ; The tray app for every user at sign-in.
   WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Run" "Portlock" '"$INSTDIR\Portlock.exe" --tray'
@@ -27,4 +30,11 @@
   nsExec::ExecToLog '"$INSTDIR\resources\app.asar.unpacked\service\run-service.cmd" --cleanup'
   nsExec::ExecToLog 'schtasks /Delete /F /TN "Portlock"'
   DeleteRegValue HKLM "Software\Microsoft\Windows\CurrentVersion\Run" "Portlock"
+  ; A real uninstall (not an update) also forgets the password and settings, so a later install starts fresh.
+  ${ifNot} ${isUpdated}
+    ReadEnvStr $1 ProgramData
+    ${If} $1 != ""
+      RMDir /r "$1\Portlock"
+    ${EndIf}
+  ${endIf}
 !macroend

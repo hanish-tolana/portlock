@@ -224,6 +224,8 @@ function showPrompt() {
   promptWin.on('closed', () => {
     promptWin = null;
     promptQueue.length = 0;
+    // The uninstaller is waiting for an answer: closing the password window means "no".
+    if (UNINSTALL_CHECK) app.exit(1);
   });
   promptWin.loadURL(`${ORIGIN}/prompt.html`);
 }

@@ -74,6 +74,16 @@ test('read-only unlock sets the read-only flag; removing the device ends the ses
   assert.equal(core.deviceAccess('usb:2').allowed, false, 'asks again after a re-plug');
 });
 
+test('a read-only unlock stays read-only when a full-access trusted device is not plugged in', async () => {
+  const { core, driver } = await boot();
+  await driver.plug('usb:9', 'Office disk');
+  await core.trust({ password: 'correct horse' }, 'usb:9', { mode: 'full' });
+  await driver.unplug('usb:9');
+  await driver.plug('usb:2', 'Card reader');
+  await core.unlockDevice({ password: 'correct horse' }, 'usb:2', { mode: 'readonly' });
+  assert.equal(driver.last.usb.readOnly, true, 'the absent trusted disk must not make the card reader writable');
+});
+
 test('trusted devices never need the password and survive a restart', async () => {
   const { core, driver, dir } = await boot();
   await driver.plug('usb:3', 'My backup disk');
