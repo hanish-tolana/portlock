@@ -8,7 +8,7 @@
   nsExec::ExecToLog 'schtasks /Create /F /TN "Portlock" /SC ONSTART /RU "SYSTEM" /RL HIGHEST /TR "\"$INSTDIR\resources\app.asar.unpacked\service\run-service.cmd\""'
   ; A task made by schtasks does not start on battery, stops when the laptop is unplugged and is ended after 3 days.
   ; The service must run always, and come back by itself if it ever stops.
-  nsExec::ExecToLog 'powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$s = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit ([TimeSpan]::Zero) -RestartCount 100 -RestartInterval (New-TimeSpan -Minutes 1) -StartWhenAvailable; Set-ScheduledTask -TaskName Portlock -Settings $s"'
+  nsExec::ExecToLog 'powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "Set-ScheduledTask -TaskName Portlock -Settings (New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit ([TimeSpan]::Zero) -RestartCount 100 -RestartInterval (New-TimeSpan -Minutes 1) -StartWhenAvailable)"'
   nsExec::ExecToLog 'schtasks /Run /TN "Portlock"'
   ; The tray app for every user at sign-in.
   WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Run" "Portlock" '"$INSTDIR\Portlock.exe" --tray'
