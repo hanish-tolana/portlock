@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Portlock background service. install.sh replaces __APP__ with the real app path. -->
+	<key>Label</key>
+	<string>io.github.hanish-tolana.portlock</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>__APP__/Contents/MacOS/Portlock</string>
+		<string>__APP__/Contents/Resources/app.asar.unpacked/service/index.cjs</string>
+	</array>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>ELECTRON_RUN_AS_NODE</key>
+		<string>1</string>
+	</dict>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>KeepAlive</key>
+	<true/>
+	<key>ProcessType</key>
+	<string>Background</string>
+	<key>StandardOutPath</key>
+	<string>/Library/Logs/Portlock/service.log</string>
+	<key>StandardErrorPath</key>
+	<string>/Library/Logs/Portlock/service.error.log</string>
+</dict>
+</plist>

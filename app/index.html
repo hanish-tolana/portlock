@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Portlock</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png" />
+    <link rel="stylesheet" href="glass.css" />
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <nav class="navbar liquid" aria-label="Main">
+      <span class="brand">
+        <img src="icons/icon-192.png" alt="" width="32" height="32" />
+        Portlock
+      </span>
+      <div class="segmented liquid tabs" id="tabs" role="tablist" aria-label="Sections">
+        <button role="tab" data-value="overview" aria-selected="true">Overview</button>
+        <button role="tab" data-value="devices" aria-selected="false">Devices</button>
+        <button role="tab" data-value="schedule" aria-selected="false">Schedule</button>
+        <button role="tab" data-value="activity" aria-selected="false">Activity</button>
+        <button role="tab" data-value="settings" aria-selected="false">Settings</button>
+      </div>
+      <div class="nav-actions">
+        <span class="chip state" id="state-chip" aria-live="polite">Connecting…</span>
+      </div>
+    </nav>
+
+    <main id="main" class="wrap">
+      <!-- Setup: no password yet -->
+      <section class="screen" id="screen-setup" hidden>
+        <div class="glass setup-card">
+          <div class="setup-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10.5" width="16" height="10" rx="3" /><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" /><path d="M12 15v2" /></svg>
+          </div>
+          <h1 class="title">Choose the Portlock password</h1>
+          <p class="lead">
+            This one password unlocks USB drives, changes settings and pauses protection, for every account on this computer. There is no way to recover it, so keep it somewhere safe.
+          </p>
+          <form id="setup-form" class="stack" autocomplete="off">
+            <label class="field">
+              <span class="label">Password (at least 8 characters)</span>
+              <input class="input" type="password" id="setup-pw" minlength="8" required autocomplete="new-password" />
+            </label>
+            <label class="field">
+              <span class="label">Type it again</span>
+              <input class="input" type="password" id="setup-pw2" minlength="8" required autocomplete="new-password" />
+            </label>
+            <p class="form-error" id="setup-error" role="alert"></p>
+            <button class="btn primary lg" type="submit">Start protecting this computer</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- Service not running -->
+      <section class="screen" id="screen-offline" hidden>
+        <div class="glass setup-card">
+          <div class="setup-icon warn" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9.5 17h-19L12 3z" /><path d="M12 10v4M12 17.5h.01" /></svg>
+          </div>
+          <h1 class="title">The protection service isn't running</h1>
+          <p class="lead" id="offline-text">Portlock enforces its rules from a background service with administrator rights. It needs to be started before anything can be locked or unlocked.</p>
+          <div class="row wrap-row" id="offline-actions"></div>
+        </div>
+      </section>
+
+      <!-- Overview -->
+      <section class="screen view" id="view-overview" hidden>
+        <header class="hero">
+          <p class="eyebrow" id="hero-eyebrow">Protection on</p>
+          <h1 class="headline" id="hero-title">Nothing leaves<br />this computer.</h1>
+          <p class="lead" id="hero-sub">USB drives stay blocked until the password is typed.</p>
+          <div class="row" id="hero-actions"></div>
+        </header>
+
+        <div class="channels" id="channels"></div>
+
+        <section class="section" id="overview-devices">
+          <div class="section-head">
+            <h2>Connected now</h2>
+            <button class="btn sm plain" id="refresh-devices" type="button">Refresh</button>
+          </div>
+          <div class="device-list" id="overview-device-list"></div>
+        </section>
+      </section>
+
+      <!-- Devices -->
+      <section class="screen view" id="view-devices" hidden>
+        <header class="section-head">
+          <div>
+            <h1 class="title">Devices</h1>
+            <p class="muted">USB drives, card readers, external disks and phones. A device that isn't trusted asks for the password each time it is plugged in.</p>
+          </div>
+        </header>
+        <section class="section">
+          <div class="section-head"><h2>Connected now</h2></div>
+          <div class="device-list" id="device-list"></div>
+        </section>
+        <section class="section">
+          <div class="section-head">
+            <h2>Trusted devices</h2>
+            <span class="muted small">These never ask for the password</span>
+          </div>
+          <div class="device-list" id="trusted-list"></div>
+        </section>
+      </section>
+
+      <!-- Schedule -->
+      <section class="screen view" id="view-schedule" hidden>
+        <header class="section-head">
+          <div>
+            <h1 class="title">Lock schedule</h1>
+            <p class="muted">Inside these hours your settings apply. Outside them everything is locked: USB, Wi-Fi, Ethernet, Bluetooth and sharing.</p>
+          </div>
+        </header>
+        <form class="glass panel stack" id="schedule-form">
+          <label class="switch big">
+            <input type="checkbox" id="sch-enabled" />
+            <span class="switch-ui"></span>
+            <span><strong>Use a schedule</strong><br /><span class="muted small" id="sch-summary">Off</span></span>
+          </label>
+          <div class="field">
+            <span class="label">Days</span>
+            <div class="days" id="sch-days" role="group" aria-label="Days">
+              <button type="button" class="chip day" data-day="1" aria-pressed="false">Mon</button>
+              <button type="button" class="chip day" data-day="2" aria-pressed="false">Tue</button>
+              <button type="button" class="chip day" data-day="3" aria-pressed="false">Wed</button>
+              <button type="button" class="chip day" data-day="4" aria-pressed="false">Thu</button>
+              <button type="button" class="chip day" data-day="5" aria-pressed="false">Fri</button>
+              <button type="button" class="chip day" data-day="6" aria-pressed="false">Sat</button>
+              <button type="button" class="chip day" data-day="0" aria-pressed="false">Sun</button>
+            </div>
+          </div>
+          <div class="row">
+            <label class="field"><span class="label">From</span><input class="input" type="time" id="sch-start" value="09:00" /></label>
+            <label class="field"><span class="label">To</span><input class="input" type="time" id="sch-end" value="18:00" /></label>
+          </div>
+          <p class="muted small">A "to" time earlier than "from" runs past midnight, for example 22:00 to 06:00.</p>
+          <div class="row">
+            <button class="btn primary" type="submit">Save schedule</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Activity -->
+      <section class="screen view" id="view-activity" hidden>
+        <header class="section-head">
+          <div>
+            <h1 class="title">Activity</h1>
+            <p class="muted">Every plug-in, unlock, wrong password and setting change, newest first. Kept on this computer only.</p>
+          </div>
+          <div class="row">
+            <button class="btn sm plain" id="activity-refresh" type="button">Refresh</button>
+            <button class="btn sm" id="activity-export" type="button">Export spreadsheet</button>
+          </div>
+        </header>
+        <div class="glass panel activity" id="activity-list"></div>
+      </section>
+
+      <!-- Settings -->
+      <section class="screen view" id="view-settings" hidden>
+        <header class="section-head">
+          <div><h1 class="title">Settings</h1></div>
+        </header>
+        <div class="settings-grid">
+          <form class="glass panel stack" id="pw-form" autocomplete="off">
+            <h2>Change the password</h2>
+            <label class="field"><span class="label">Current password</span><input class="input" type="password" id="pw-old" autocomplete="current-password" required /></label>
+            <label class="field"><span class="label">New password (at least 8 characters)</span><input class="input" type="password" id="pw-new" minlength="8" autocomplete="new-password" required /></label>
+            <label class="field"><span class="label">New password again</span><input class="input" type="password" id="pw-new2" minlength="8" autocomplete="new-password" required /></label>
+            <p class="form-error" id="pw-error" role="alert"></p>
+            <div class="row"><button class="btn primary" type="submit">Change password</button></div>
+          </form>
+
+          <div class="glass panel stack">
+            <h2>Unlock length</h2>
+            <p class="muted small">How long a device stays unlocked after the password, unless you pick a different time in the prompt. Removing the device always locks it again.</p>
+            <div class="segmented liquid" id="unlock-minutes" role="radiogroup" aria-label="Default unlock time">
+              <button type="button" role="radio" data-value="15">15 min</button>
+              <button type="button" role="radio" data-value="30" aria-selected="true">30 min</button>
+              <button type="button" role="radio" data-value="60">1 hour</button>
+              <button type="button" role="radio" data-value="240">4 hours</button>
+            </div>
+          </div>
+
+          <div class="glass panel stack" id="service-panel">
+            <h2>Protection service</h2>
+            <dl class="facts" id="service-facts"></dl>
+            <div class="row wrap-row" id="service-actions"></div>
+          </div>
+
+          <div class="glass panel stack">
+            <h2>Good to know</h2>
+            <ul class="notes">
+              <li>Portlock blocks the ways files usually leave a computer. Someone with administrator rights can still uninstall it, as with any tool of this kind.</li>
+              <li>Unlocking is per device and ends when it is removed or the time runs out.</li>
+              <li>Read-only lets you open and copy files <em>from</em> a drive but not onto it. On Windows this applies to every drive that is open at that moment.</li>
+              <li>Everything, including the log, stays on this computer. Nothing is sent anywhere.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Password sheet, used for every protected change -->
+    <div class="sheet-backdrop" id="pw-sheet" hidden>
+      <form class="glass sheet" id="pw-sheet-form" autocomplete="off" aria-labelledby="pw-sheet-title">
+        <h2 class="title" id="pw-sheet-title">Password</h2>
+        <p class="muted" id="pw-sheet-text"></p>
+        <label class="field">
+          <span class="label visually-hidden">Password</span>
+          <input class="input lg" type="password" id="pw-sheet-input" autocomplete="current-password" required />
+        </label>
+        <p class="form-error" id="pw-sheet-error" role="alert"></p>
+        <div class="row end">
+          <button class="btn plain" type="button" id="pw-sheet-cancel">Cancel</button>
+          <button class="btn primary" type="submit" id="pw-sheet-ok">Continue</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Unlock sheet: how long and what kind of access -->
+    <div class="sheet-backdrop" id="unlock-sheet" hidden>
+      <form class="glass sheet" id="unlock-form" autocomplete="off" aria-labelledby="unlock-title">
+        <h2 class="title" id="unlock-title">Unlock device</h2>
+        <p class="muted" id="unlock-text"></p>
+        <div class="field">
+          <span class="label">Access</span>
+          <div class="segmented liquid" id="unlock-mode" role="radiogroup" aria-label="Access">
+            <button type="button" role="radio" data-value="full" aria-selected="true">Full</button>
+            <button type="button" role="radio" data-value="readonly">Read-only</button>
+          </div>
+        </div>
+        <div class="field">
+          <span class="label">For how long</span>
+          <div class="segmented liquid" id="unlock-time" role="radiogroup" aria-label="Time">
+            <button type="button" role="radio" data-value="15">15 min</button>
+            <button type="button" role="radio" data-value="60">1 h</button>
+            <button type="button" role="radio" data-value="240">4 h</button>
+            <button type="button" role="radio" data-value="removed">Until removed</button>
+          </div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="unlock-trust" />
+          <span class="switch-ui"></span>
+          <span>Trust this device from now on</span>
+        </label>
+        <label class="field">
+          <span class="label">Password</span>
+          <input class="input lg" type="password" id="unlock-pw" autocomplete="current-password" required />
+        </label>
+        <p class="form-error" id="unlock-error" role="alert"></p>
+        <div class="row end">
+          <button class="btn plain" type="button" id="unlock-cancel">Keep blocked</button>
+          <button class="btn primary" type="submit">Unlock</button>
+        </div>
+      </form>
+    </div>
+  </body>
+</html>

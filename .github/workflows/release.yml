@@ -1,0 +1,76 @@
+name: Build Windows and Mac apps
+
+# Runs when a version tag such as v1.0.0 is pushed, and attaches the
+# installers to a GitHub Release so anyone can download them.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+# Read-only by default: the build job runs third-party install scripts (npm ci).
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        # Intel Mac runner: the Apple-silicon pool (macos-latest) was often too busy to start a job.
+        # The Mac app is universal either way, so it runs on Apple-silicon and Intel Macs.
+        os: [windows-latest, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Build the Mac helper (DiskArbitration and Bluetooth)
+        if: runner.os == 'macOS'
+        run: |
+          swiftc -O \
+            -target x86_64-apple-macos12 \
+            -framework DiskArbitration -framework IOKit -framework IOBluetooth \
+            -o mac/portlock-helper-x86_64 mac/portlock-helper.swift
+          swiftc -O \
+            -target arm64-apple-macos12 \
+            -framework DiskArbitration -framework IOKit -framework IOBluetooth \
+            -o mac/portlock-helper-arm64 mac/portlock-helper.swift
+          lipo -create -output mac/portlock-helper mac/portlock-helper-x86_64 mac/portlock-helper-arm64
+          rm mac/portlock-helper-x86_64 mac/portlock-helper-arm64
+          chmod +x mac/portlock-helper mac/install.sh mac/uninstall.sh
+          file mac/portlock-helper
+      - name: Build installer
+        run: npx electron-builder --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - uses: actions/upload-artifact@v7
+        with:
+          name: installer-${{ matrix.os }}
+          path: |
+            dist/*.exe
+            dist/*.dmg
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # only this job creates the release
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: out
+          merge-multiple: true
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" out/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "$GITHUB_REF_NAME" \
+            --generate-notes

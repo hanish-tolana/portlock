@@ -1,0 +1,102 @@
+{
+  "name": "portlock",
+  "productName": "Portlock",
+  "version": "1.0.0",
+  "description": "Data leak prevention for Windows and Mac. USB drives and phones stay blocked until the password is typed; Wi-Fi, Ethernet, Bluetooth, AirDrop and Nearby Sharing can be locked too. Everything stays on the device.",
+  "main": "desktop/main.cjs",
+  "author": "hanish-tolana",
+  "license": "MIT",
+  "homepage": "https://hanish-tolana.github.io/portlock/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/hanish-tolana/portlock.git"
+  },
+  "keywords": [
+    "dlp",
+    "data-leak-prevention",
+    "usb-blocker",
+    "usb-lock",
+    "device-control",
+    "endpoint-security",
+    "privacy",
+    "windows",
+    "macos"
+  ],
+  "scripts": {
+    "test": "node --test \"test/*.test.js\"",
+    "start": "electron . --fake-service",
+    "start:real": "electron .",
+    "service:fake": "node service/index.cjs --driver fake --dir .portlock-dev",
+    "dist": "electron-builder --publish never"
+  },
+  "desktop": {
+    "width": 1180,
+    "height": 820,
+    "background": "#06070b"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "io.github.hanish-tolana.portlock",
+    "productName": "Portlock",
+    "files": [
+      "app/**/*",
+      "desktop/**/*",
+      "service/**/*",
+      "mac/**/*",
+      "package.json",
+      "!mac/*.swift"
+    ],
+    "asarUnpack": [
+      "service/**/*",
+      "mac/**/*",
+      "package.json"
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "Portlock-Windows-Setup.${ext}",
+      "requestedExecutionLevel": "asInvoker"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": true,
+      "allowToChangeInstallationDirectory": true,
+      "include": "build/installer.nsh",
+      "runAfterFinish": true
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "category": "public.app-category.utilities",
+      "artifactName": "Portlock-Mac.${ext}",
+      "hardenedRuntime": false,
+      "extendInfo": {
+        "LSUIElement": false
+      }
+    }
+  },
+  "overrides": {
+    "tar": "^8.0.2",
+    "minimatch@>=9.0.0": "^11.0.8",
+    "semver@>=7.0.0": "^7.8.6"
+  }
+}

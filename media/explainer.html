@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Portlock explainer (video scene)</title>
+<!--
+  Scene for the 37-second explainer. Rendered frame by frame by render.mjs (see README.md here).
+  It uses the app's own design system, so the video matches the product. Captions only, no sound.
+-->
+<link rel="stylesheet" href="../app/glass.css">
+<link rel="stylesheet" href="../app/styles.css">
+<style>
+  html, body { width: 1920px; height: 1080px; margin: 0; overflow: hidden; }
+  body { background: var(--bg); }
+  .shot { position: absolute; inset: 0; opacity: 0; }
+  .abs { position: absolute; }
+
+  /* captions */
+  .cap {
+    position: absolute; left: 50%; bottom: 72px; transform: translateX(-50%); max-width: 1640px; width: max-content;
+    padding: 20px 46px 24px; border-radius: 36px; font-size: 56px; line-height: 1.17; font-weight: 720;
+    letter-spacing: -0.028em; text-align: center; color: #fff; white-space: pre-line; opacity: 0;
+  }
+  .cap.liquid.tinted { background: linear-gradient(180deg, rgb(8 10 16 / 56%), rgb(8 10 16 / 68%)); }
+
+  /* shot 1: doors out */
+  .pc {
+    left: 760px; top: 250px; width: 400px; height: 400px; border-radius: 56px; display: grid; place-items: center;
+    background: linear-gradient(150deg, #1d2a44, #0f1626 65%, #0a0f1a);
+    box-shadow: inset 0 2px 0 rgb(255 255 255 / 18%), inset 0 0 0 1.5px rgb(255 255 255 / 10%), 0 60px 120px -40px rgb(0 0 0 / 80%);
+  }
+  .pc svg { width: 220px; height: 220px; color: #cfe3ff; }
+  .door {
+    width: 220px; height: 220px; border-radius: 48px; display: grid; place-items: center; color: #fff;
+    box-shadow: inset 0 2px 0 rgb(255 255 255 / 30%), 0 40px 80px -30px rgb(0 0 0 / 70%);
+  }
+  .door svg { width: 110px; height: 110px; }
+  .d-usb { left: 1300px; top: 180px; background: linear-gradient(160deg, #38bdf8, #0a84ff); }
+  .d-wifi { left: 1350px; top: 560px; background: linear-gradient(160deg, #a78bfa, #7c3aed); }
+  .d-phone { left: 400px; top: 180px; background: linear-gradient(160deg, #34d399, #0d9488); }
+  .d-bt { left: 350px; top: 560px; background: linear-gradient(160deg, #f472b6, #c026d3); }
+  .file {
+    width: 46px; height: 58px; border-radius: 8px 16px 8px 8px; background: #fff; opacity: 0;
+    box-shadow: 0 10px 30px -10px rgb(0 0 0 / 60%);
+  }
+  .biglock {
+    left: 50%; top: 50%; width: 300px; height: 300px; margin: -150px 0 0 -150px; border-radius: 76px; display: grid; place-items: center; color: #fff;
+    background: linear-gradient(160deg, #0a84ff, #30d5c8); box-shadow: 0 50px 120px -30px rgb(10 132 255 / 70%), inset 0 2px 0 rgb(255 255 255 / 35%);
+  }
+  .biglock svg { width: 170px; height: 170px; }
+
+  /* shot 2: the prompt */
+  .port {
+    left: 380px; top: 404px; width: 140px; height: 272px; border-radius: 28px;
+    background: linear-gradient(160deg, #1a2234, #0c111c); box-shadow: inset 0 2px 0 rgb(255 255 255 / 14%), 0 40px 80px -30px rgb(0 0 0 / 70%);
+  }
+  .port::after { content: ''; position: absolute; left: 44px; top: 110px; width: 52px; height: 52px; border-radius: 8px; background: #05070c; box-shadow: inset 0 0 0 3px #2a3448; }
+  .stick { left: 140px; top: 500px; display: flex; align-items: center; }
+  .stick .plug { width: 70px; height: 44px; border-radius: 6px; background: linear-gradient(180deg, #e2e8f0, #94a3b8); box-shadow: inset 0 0 0 2px #475569; }
+  .stick .shell { width: 230px; height: 70px; border-radius: 16px; background: linear-gradient(160deg, #38bdf8, #0a84ff); box-shadow: 0 30px 60px -20px rgb(0 0 0 / 70%), inset 0 2px 0 rgb(255 255 255 / 30%); display: grid; place-items: center; color: #fff; font-size: 24px; font-weight: 700; letter-spacing: 0.08em; }
+  .prompt {
+    left: 720px; top: 60px; width: 720px; padding: 30px 36px 30px; border-radius: 44px; display: grid; gap: 18px; box-sizing: border-box;
+  }
+  .prompt .head { display: flex; align-items: center; gap: 20px; }
+  .prompt .head img { width: 64px; height: 64px; border-radius: 18px; }
+  .prompt .head div { display: grid; }
+  .prompt .eyebrow { display: block; font-size: 21px; margin: 0 0 2px; }
+  .prompt strong { display: block; font-size: 34px; letter-spacing: -0.02em; line-height: 1.1; }
+  .prompt .hint { font-size: 23px; line-height: 1.35; color: var(--text-2); margin: 0; }
+  .prompt .lbl { font-size: 20px; font-weight: 650; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-3); margin-bottom: 8px; display: block; }
+  .seg { display: flex; padding: 6px; border-radius: 999px; background: var(--fill-2); position: relative; }
+  .seg b { flex: 1; text-align: center; padding: 14px 8px; font-size: 24px; font-weight: 600; color: var(--text-2); position: relative; z-index: 1; white-space: nowrap; }
+  .seg b.on { color: var(--text); }
+  .seg .thumb { position: absolute; top: 6px; bottom: 6px; left: 6px; border-radius: 999px; background: var(--glass-solid); box-shadow: 0 2px 10px rgb(0 0 0 / 25%); }
+  .pw { display: flex; align-items: center; gap: 6px; height: 74px; padding: 0 26px; border-radius: 24px; background: var(--fill-2); border: 1.5px solid var(--separator); }
+  .pw i { display: inline-block; width: 14px; height: 14px; margin-right: 8px; border-radius: 50%; background: var(--text); opacity: 0; }
+  .pw .caret { width: 3px; height: 36px; background: var(--accent); }
+  .btns { display: flex; justify-content: flex-end; gap: 16px; }
+  .btn-x { padding: 16px 28px; border-radius: 999px; font-size: 25px; font-weight: 650; }
+  .btn-x.plain { background: var(--fill-2); color: var(--text); }
+  .btn-x.go { background: var(--accent); color: #fff; box-shadow: 0 16px 40px -14px rgb(10 132 255 / 80%); }
+  .opened {
+    left: 720px; top: 420px; width: 720px; padding: 34px 38px; border-radius: 44px; display: flex; align-items: center; gap: 24px; box-sizing: border-box;
+  }
+  .opened .ok-ic { width: 84px; height: 84px; border-radius: 26px; display: grid; place-items: center; color: #fff; background: linear-gradient(160deg, #34d399, #0d9488); flex: none; }
+  .opened .ok-ic svg { width: 46px; height: 46px; }
+  .opened strong { display: block; font-size: 34px; letter-spacing: -0.02em; }
+  .opened span { font-size: 24px; color: var(--text-2); }
+
+  /* shot 3: devices */
+  .devs { left: 310px; top: 190px; width: 1300px; display: grid; gap: 18px; }
+  .dv { display: flex; align-items: center; gap: 24px; padding: 28px 34px; border-radius: 36px; }
+  .dv .ic { width: 84px; height: 84px; border-radius: 26px; display: grid; place-items: center; color: #fff; flex: none; }
+  .dv .ic svg { width: 44px; height: 44px; }
+  .dv .ic.blocked { background: linear-gradient(160deg, #ff9f0a, #ff6b00); }
+  .dv .ic.ro { background: linear-gradient(160deg, #38bdf8, #0a84ff); }
+  .dv .ic.trust { background: linear-gradient(160deg, #34d399, #0d9488); }
+  .dv .t { flex: 1; }
+  .dv strong { display: block; font-size: 34px; letter-spacing: -0.02em; }
+  .dv span { font-size: 24px; color: var(--text-2); }
+  .tag { padding: 12px 24px; border-radius: 999px; font-size: 24px; font-weight: 650; white-space: nowrap; }
+  .tag.o { background: rgb(255 159 10 / 18%); color: #ffb545; }
+  .tag.b { background: rgb(10 132 255 / 18%); color: #6fb4ff; }
+  .tag.g { background: rgb(52 211 153 / 18%); color: #5ee6b0; }
+
+  /* shot 4: channels */
+  .chans { left: 160px; top: 230px; width: 1600px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 22px; }
+  .ch { padding: 34px 28px 30px; border-radius: 40px; display: grid; gap: 22px; justify-items: start; }
+  .ch .ic { width: 92px; height: 92px; border-radius: 28px; display: grid; place-items: center; color: #fff; background: linear-gradient(160deg, #475569, #1e293b); }
+  .ch .ic svg { width: 50px; height: 50px; }
+  .ch.locked .ic { background: linear-gradient(160deg, #ff9f0a, #ff6b00); box-shadow: 0 20px 50px -20px rgb(255 159 10 / 80%); }
+  .ch h3 { margin: 0; font-size: 32px; letter-spacing: -0.02em; line-height: 1.1; }
+  .ch .st { font-size: 24px; color: var(--text-2); }
+  .ch.locked .st { color: #ffb545; font-weight: 650; }
+  .sw { width: 92px; height: 54px; border-radius: 999px; background: var(--fill-2); position: relative; border: 1.5px solid var(--separator); }
+  .sw::after { content: ''; position: absolute; top: 4px; left: 4px; width: 44px; height: 44px; border-radius: 50%; background: #fff; box-shadow: 0 3px 10px rgb(0 0 0 / 35%); transform: translateX(var(--k, 0px)); }
+  .ch.locked .sw { background: #ff9f0a; border-color: transparent; }
+
+  /* shot 5: schedule */
+  .sched { left: 310px; top: 160px; width: 1300px; padding: 44px 50px; border-radius: 48px; display: grid; gap: 30px; }
+  .sched h2 { margin: 0; font-size: 44px; letter-spacing: -0.03em; }
+  .sched .row { display: flex; align-items: center; gap: 30px; }
+  .daychips { display: flex; gap: 12px; }
+  .dc { width: 86px; height: 86px; border-radius: 50%; display: grid; place-items: center; font-size: 28px; font-weight: 650; background: var(--fill-2); color: var(--text-2); }
+  .dc.on { background: var(--accent); color: #fff; }
+  .time { padding: 20px 34px; border-radius: 999px; font-size: 40px; font-weight: 700; letter-spacing: -0.02em; background: var(--fill-2); }
+  .time.dim { color: var(--text-3); font-weight: 600; font-size: 32px; }
+  .clockbar { position: relative; height: 110px; border-radius: 28px; background: var(--fill-2); overflow: hidden; }
+  .clockbar .open { position: absolute; top: 0; bottom: 0; left: 37.5%; width: 37.5%; background: linear-gradient(180deg, rgb(10 132 255 / 55%), rgb(10 132 255 / 35%)); }
+  .clockbar .hand { position: absolute; top: 0; bottom: 0; width: 6px; margin-left: -3px; background: #fff; box-shadow: 0 0 30px rgb(255 255 255 / 60%); }
+  .clockbar .lbl { position: absolute; top: 50%; transform: translateY(-50%); font-size: 26px; font-weight: 650; color: var(--text); }
+  .clockbar .lbl.a { left: 24px; color: #ffb545; } .clockbar .lbl.b { left: 50%; transform: translate(-50%, -50%); } .clockbar .lbl.c { right: 24px; color: #ffb545; }
+  .sched .state { display: flex; align-items: center; gap: 16px; font-size: 34px; font-weight: 650; }
+  .sched .state .dot { width: 20px; height: 20px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 22px var(--accent); }
+  .sched .state.lk .dot { background: #ff9f0a; box-shadow: 0 0 22px #ff9f0a; }
+  .sched .state.lk { color: #ffb545; }
+
+  /* shot 6: activity */
+  .log { left: 310px; top: 100px; width: 1300px; display: grid; gap: 12px; }
+  .ev { display: grid; grid-template-columns: 220px 1fr auto; align-items: center; gap: 24px; padding: 18px 34px; border-radius: 28px; }
+  .ev .tm { font-size: 26px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+  .ev .wh { font-size: 30px; letter-spacing: -0.015em; }
+  .ev .wh small { display: block; font-size: 23px; color: var(--text-2); margin-top: 3px; }
+  .ev .pip { width: 16px; height: 16px; border-radius: 50%; }
+  .pip.o { background: #ff9f0a; } .pip.b { background: var(--accent); } .pip.g { background: #34d399; } .pip.r { background: #ff453a; } .pip.v { background: #bf5af2; }
+  .toast { left: 50%; top: 778px; height: 92px; padding: 0 44px; border-radius: 999px; display: flex; align-items: center; gap: 20px; font-size: 34px; font-weight: 650; color: #fff; white-space: nowrap; }
+  .toast .ck { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: #34d399; }
+  .toast .ck svg { width: 28px; height: 28px; color: #052e22; }
+
+  /* shot 7: end card */
+  .end-icon { left: 50%; top: 150px; width: 224px; height: 224px; margin-left: -112px; filter: drop-shadow(0 26px 40px rgb(10 132 255 / 50%)); }
+  .end-name { left: 0; right: 0; top: 380px; text-align: center; font-size: 132px; font-weight: 780; letter-spacing: -0.05em; line-height: 1.05; }
+  .end-promise { left: 0; right: 0; top: 540px; text-align: center; font-size: 50px; font-weight: 620; letter-spacing: -0.025em; color: var(--text-2); }
+  .end-meta { left: 0; right: 0; top: 650px; text-align: center; font-size: 34px; font-weight: 650; color: var(--accent); letter-spacing: 0.01em; }
+  .end-url { left: 50%; top: 740px; width: 920px; margin-left: -460px; height: 96px; display: grid; place-items: center; font-size: 44px; font-weight: 700; letter-spacing: -0.01em; }
+</style>
+</head>
+<body>
+<div class="aurora" aria-hidden="true"><div class="aurora-layer"><i></i><i></i><i></i></div></div>
+
+<!-- 1: every port is a door out -->
+<section class="shot" id="s1">
+  <div class="abs pc" id="s1-pc"></div>
+  <div class="abs door d-usb" id="d-usb"></div>
+  <div class="abs door d-wifi" id="d-wifi"></div>
+  <div class="abs door d-phone" id="d-phone"></div>
+  <div class="abs door d-bt" id="d-bt"></div>
+  <div id="s1-files"></div>
+  <div class="abs biglock" id="s1-lock"></div>
+</section>
+
+<!-- 2: plug in, get asked -->
+<section class="shot" id="s2">
+  <div class="abs port"></div>
+  <div class="abs stick" id="s2-stick"><div class="plug"></div><div class="shell">32 GB</div></div>
+  <div class="abs glass prompt" id="s2-prompt">
+    <div class="head"><img src="../app/icons/icon-192.png" alt=""><div><p class="eyebrow">Device blocked</p><strong>Kingston DataTraveler 32 GB</strong></div></div>
+    <p class="hint">Type the Portlock password to use this device. It locks again when removed or when the time runs out.</p>
+    <div><span class="lbl">Access</span><div class="seg" id="s2-mode"><div class="thumb" id="s2-mode-th"></div><b class="on">Full</b><b>Read-only</b></div></div>
+    <div><span class="lbl">For how long</span><div class="seg" id="s2-time"><div class="thumb" id="s2-time-th"></div><b>15 min</b><b class="on">1 hour</b><b>4 hours</b><b>Until removed</b></div></div>
+    <div class="pw" id="s2-pw"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><span class="caret" id="s2-caret"></span></div>
+    <div class="btns"><span class="btn-x plain">Keep blocked</span><span class="btn-x go" id="s2-go">Unlock</span></div>
+  </div>
+  <div class="abs glass opened" id="s2-opened"><div class="ok-ic" id="s2-ok"></div><div><strong>Kingston DataTraveler 32 GB</strong><span>Open · full access for 1 hour · locks again when removed</span></div></div>
+</section>
+
+<!-- 3: read-only and trusted -->
+<section class="shot" id="s3"><div class="abs devs" id="s3-list"></div></section>
+
+<!-- 4: channels -->
+<section class="shot" id="s4"><div class="abs chans" id="s4-row"></div></section>
+
+<!-- 5: schedule -->
+<section class="shot" id="s5">
+  <div class="abs glass sched">
+    <h2>Lock schedule</h2>
+    <div class="row"><div class="daychips" id="s5-days"></div><span class="time">09:00</span><span class="time dim">to</span><span class="time">18:00</span></div>
+    <div class="clockbar"><div class="open"></div><span class="lbl a">Locked</span><span class="lbl b">Your settings apply</span><span class="lbl c">Locked</span><div class="hand" id="s5-hand"></div></div>
+    <div class="state" id="s5-state"><span class="dot"></span><span id="s5-state-t">Inside hours · your settings apply</span></div>
+  </div>
+</section>
+
+<!-- 6: activity -->
+<section class="shot" id="s6">
+  <div class="abs log" id="s6-log"></div>
+  <div class="abs liquid tinted toast" id="s6-toast"><span class="ck" id="s6-ck"></span><span>Exported portlock-activity.csv</span></div>
+</section>
+
+<!-- 7: end card -->
+<section class="shot" id="s7">
+  <img class="abs end-icon" src="../app/icons/icon-512.png" alt="">
+  <div class="abs end-name">Portlock</div>
+  <div class="abs end-promise">Data leak prevention. Nothing leaves the device.</div>
+  <div class="abs end-meta">Windows · Mac · Free · Open source</div>
+  <div class="abs liquid tinted pill end-url" id="end-url"></div>
+</section>
+
+<div id="caps"></div>
+
+<script>
+(() => {
+  const OWNER = new URLSearchParams(location.search).get('owner') || 'hanish-tolana';
+  window.SCENE = { width: 1920, height: 1080, duration: 37, fps: 30 };
+  const $ = (s) => document.querySelector(s);
+
+  const ICON = {
+    laptop: '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M2 19h20"/>',
+    usb: '<path d="M12 3v14"/><circle cx="12" cy="19" r="2"/><path d="M12 11l-4-2V6.5M12 14l4-2V9"/><path d="M12 3l-1.5 2.5h3z"/>',
+    wifi: '<path d="M2.5 9a15 15 0 0 1 19 0M5.5 12.5a10 10 0 0 1 13 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1"/>',
+    phone: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18h2"/>',
+    bt: '<path d="M7 7l10 10-5 4V3l5 4L7 17"/>',
+    lan: '<rect x="4" y="9" width="16" height="9" rx="2"/><path d="M8 18v2M16 18v2M12 5v4M8 13h.01M12 13h.01M16 13h.01"/>',
+    share: '<path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/>',
+    lock: '<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>',
+    check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    disk: '<rect x="3" y="6" width="18" height="12" rx="2.5"/><circle cx="16.5" cy="12" r="1.3"/><path d="M6.5 12h5"/>',
+    card: '<path d="M8 3h7l4 4v12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M9 8h6M9 12h6M9 16h3"/>',
+    eye: '<path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',
+  };
+  const svg = (name, sw = 2) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[name]}</svg>`;
+
+  // ------------------------------------------------------------ motion helpers
+  const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+  const lin = (t, a, b) => clamp((t - a) / (b - a));
+  const ease = (x) => 1 - Math.pow(1 - clamp(x), 3);
+  const easeIO = (x) => { x = clamp(x); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+  function springAt(dt) {
+    if (dt <= 0) return 0;
+    const w0 = Math.sqrt(90), z = 13 / (2 * w0), wd = w0 * Math.sqrt(1 - z * z);
+    return 1 - Math.exp(-z * w0 * dt) * (Math.cos(wd * dt) + ((z * w0) / wd) * Math.sin(wd * dt));
+  }
+  const fade = (t, a, b, inDur = 0.45, outDur = 0.4) => Math.min(ease(lin(t, a, a + inDur)), 1 - ease(lin(t, b - outDur, b)));
+  const px = (n) => `${Math.round(n)}px`;
+  const show = (el, o, dy = 0, dx = 0, s = 1) => {
+    el.style.opacity = o.toFixed(3);
+    el.style.transform = dy || dx || s !== 1 ? `translate(${Math.round(dx)}px, ${Math.round(dy)}px)${s !== 1 ? ` scale(${s.toFixed(4)})` : ''}` : '';
+  };
+
+  // ------------------------------------------------------------ liquid lens (same maths as app/fx.js; inlined because the scene is opened from a file)
+  const NS = 'http://www.w3.org/2000/svg';
+  let defs = null, lensN = 0;
+  function lensMap(w, h, radius, bezel) {
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const ctx = cv.getContext('2d'); const img = ctx.createImageData(w, h); const d = img.data;
+    const hw = w / 2, hh = h / 2, r = Math.max(0, radius);
+    for (let y = 0; y < h; y++) {
+      const py = y + 0.5 - hh, qy = Math.abs(py) - (hh - r);
+      for (let x = 0; x < w; x++) {
+        const pxx = x + 0.5 - hw, qx = Math.abs(pxx) - (hw - r);
+        const ox = Math.max(qx, 0), oy = Math.max(qy, 0);
+        const dist = -(Math.hypot(ox, oy) + Math.min(Math.max(qx, qy), 0) - r);
+        let dx = 0, dy = 0;
+        if (dist >= 0 && dist < bezel) {
+          let nx, ny;
+          if (ox > 0 || oy > 0) { nx = ox * Math.sign(pxx); ny = oy * Math.sign(py); } else if (qx > qy) { nx = Math.sign(pxx); ny = 0; } else { nx = 0; ny = Math.sign(py); }
+          const len = Math.hypot(nx, ny) || 1; const t = 1 - dist / bezel; const k = 1 - Math.sqrt(1 - t * t);
+          dx = (-nx / len) * k; dy = (-ny / len) * k;
+        }
+        const i = (y * w + x) * 4; d[i] = 128 + dx * 127; d[i + 1] = 128 + dy * 127; d[i + 2] = 128; d[i + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0); return cv.toDataURL('image/png');
+  }
+  function lens(el) {
+    const w = Math.round(el.offsetWidth), h = Math.round(el.offsetHeight);
+    if (w < 8 || h < 8) return;
+    const radius = Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, h / 2, w / 2);
+    const bezel = Math.max(6, Math.min(Math.min(h, w) * 0.32, 40));
+    const strength = Math.min(26, bezel * 0.9);
+    if (!defs) { const s = document.createElementNS(NS, 'svg'); s.setAttribute('width', '0'); s.setAttribute('height', '0'); s.style.position = 'absolute'; defs = document.createElementNS(NS, 'defs'); s.append(defs); document.body.append(s); }
+    const id = `lens-${++lensN}`;
+    const f = document.createElementNS(NS, 'filter');
+    const set = (node, attrs) => { for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v)); return node; };
+    set(f, { id, x: 0, y: 0, width: w, height: h, filterUnits: 'userSpaceOnUse', 'color-interpolation-filters': 'sRGB' });
+    f.append(set(document.createElementNS(NS, 'feImage'), { href: lensMap(w, h, radius, bezel), x: 0, y: 0, width: w, height: h, result: 'map', preserveAspectRatio: 'none' }));
+    [['R', 1, '1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0'], ['G', 0.93, '0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0'], ['B', 0.86, '0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0']].forEach(([c, k, m]) => {
+      f.append(set(document.createElementNS(NS, 'feDisplacementMap'), { in: 'SourceGraphic', in2: 'map', scale: (strength * k * 2).toFixed(1), xChannelSelector: 'R', yChannelSelector: 'G', result: `d${c}` }));
+      f.append(set(document.createElementNS(NS, 'feColorMatrix'), { in: `d${c}`, type: 'matrix', values: m, result: `c${c}` }));
+    });
+    f.append(set(document.createElementNS(NS, 'feBlend'), { in: 'cR', in2: 'cG', mode: 'screen', result: 'rg' }));
+    f.append(set(document.createElementNS(NS, 'feBlend'), { in: 'rg', in2: 'cB', mode: 'screen' }));
+    defs.append(f);
+    el.style.setProperty('--lens', `url(#${id})`);
+    el.classList.add('lensing');
+  }
+
+  // ------------------------------------------------------------ captions
+  const CAPS = [
+    [0.0, 5.2, 'Every port is a door out.'],
+    [5.6, 12.4, 'Plug in a drive.\nPortlock asks for the password.'],
+    [12.9, 18.4, 'Open it read-only, or trust a drive\nso it never asks.'],
+    [18.9, 24.4, 'Wi-Fi, Ethernet, Bluetooth and sharing\nlock the same way.'],
+    [24.9, 29.4, 'Outside your hours, everything is locked.'],
+    [29.9, 33.4, 'Every event is logged. Export it for an audit.'],
+  ].map(([a, b, text]) => {
+    const el = document.createElement('div');
+    el.className = 'cap liquid tinted';
+    el.textContent = text;
+    $('#caps').append(el);
+    return { a, b, el };
+  });
+
+  // ------------------------------------------------------------ 1: doors
+  $('#s1-pc').innerHTML = svg('laptop', 1.6);
+  const DOORS = [['#d-usb', 'usb'], ['#d-wifi', 'wifi'], ['#d-phone', 'phone'], ['#d-bt', 'bt']].map(([sel, ic]) => { const el = $(sel); el.innerHTML = svg(ic, 1.8); return el; });
+  $('#s1-lock').innerHTML = svg('lock', 1.8);
+  // files flying from the computer to each door
+  const CENTER = { x: 960, y: 450 };
+  const TARGETS = [{ x: 1410, y: 290 }, { x: 1460, y: 670 }, { x: 510, y: 290 }, { x: 460, y: 670 }];
+  const FILES = [];
+  for (let k = 0; k < 12; k++) {
+    const el = document.createElement('div'); el.className = 'abs file';
+    $('#s1-files').append(el);
+    FILES.push({ el, target: TARGETS[k % 4], start: 0.4 + k * 0.22, dur: 1.1 });
+  }
+
+  // ------------------------------------------------------------ 3: devices
+  const DEVS = [
+    ['blocked', 'usb', 'SanDisk Ultra 64 GB', 'Plugged in just now', 'o', 'Blocked · asks for the password'],
+    ['ro', 'card', 'SD card reader', 'Open read-only · 58 min left', 'b', 'Read-only'],
+    ['trust', 'disk', 'Company backup disk', 'Trusted · opens automatically', 'g', 'Trusted'],
+  ].map(([cls, ic, name, sub, tag, tagText]) => {
+    const el = document.createElement('div'); el.className = 'glass dv';
+    el.innerHTML = `<span class="ic ${cls}">${svg(ic)}</span><div class="t"><strong>${name}</strong><span>${sub}</span></div><span class="tag ${tag}">${tagText}</span>`;
+    $('#s3-list').append(el); return el;
+  });
+
+  // ------------------------------------------------------------ 4: channels
+  const CHS = [
+    ['usb', 'USB storage', 'Locked', true, 0],
+    ['wifi', 'Wi-Fi', 'Open', false, 20.0],
+    ['lan', 'Ethernet', 'Open', false, 20.5],
+    ['bt', 'Bluetooth', 'Open', false, 21.0],
+    ['share', 'AirDrop and\nNearby Sharing', 'Open', false, 21.5],
+  ].map(([ic, name, st, locked, at]) => {
+    const el = document.createElement('div'); el.className = 'glass ch' + (locked ? ' locked' : '');
+    el.innerHTML = `<span class="ic">${svg(ic)}</span><h3>${name.replace('\n', '<br>')}</h3><span class="st">${st}</span><span class="sw"></span>`;
+    $('#s4-row').append(el);
+    return { el, at, locked, st: el.querySelector('.st'), sw: el.querySelector('.sw') };
+  });
+
+  // ------------------------------------------------------------ 5: schedule
+  ['M', 'T', 'W', 'T', 'F', 'S', 'S'].forEach((d, i) => { const el = document.createElement('span'); el.className = 'dc' + (i < 5 ? ' on' : ''); el.textContent = d; $('#s5-days').append(el); });
+
+  // ------------------------------------------------------------ 6: activity
+  const EVS = [
+    ['18:00', 'Outside hours: everything locked', 'Schedule', 'v'],
+    ['16:42', 'Wi-Fi locked', 'Settings changed · by password', 'o'],
+    ['14:05', 'Device opened read-only for 1 hour', 'SD card reader', 'b'],
+    ['14:04', 'Wrong password', 'SD card reader · 1 of 3 before a delay', 'r'],
+    ['11:31', 'Device blocked', 'SanDisk Ultra 64 GB plugged in', 'o'],
+  ].map(([tm, wh, sub, pip]) => {
+    const el = document.createElement('div'); el.className = 'glass ev';
+    el.innerHTML = `<span class="tm">Today ${tm}</span><span class="wh">${wh}<small>${sub}</small></span><span class="pip ${pip}"></span>`;
+    $('#s6-log').append(el); return el;
+  });
+  $('#s6-ck').innerHTML = svg('check', 3);
+  $('#s2-ok').innerHTML = svg('check', 2.6);
+  $('#end-url').textContent = `${OWNER}.github.io/portlock`;
+
+  let ready = false;
+  function setup() {
+    ready = true;
+    // segmented thumbs: measure once
+    const segThumb = (segSel, thSel, index) => {
+      const seg = $(segSel), bs = [...seg.querySelectorAll('b')], th = $(thSel);
+      const b = bs[index]; th.style.width = px(b.offsetWidth); th.style.transform = `translateX(${px(b.offsetLeft - 6)})`;
+    };
+    segThumb('#s2-mode', '#s2-mode-th', 0);
+    segThumb('#s2-time', '#s2-time-th', 1);
+    const tw = $('#s6-toast').offsetWidth;
+    $('#s6-toast').style.width = px(tw); $('#s6-toast').style.marginLeft = px(-tw / 2); $('#s6-toast').style.justifyContent = 'center';
+    document.querySelectorAll('.liquid').forEach(lens);
+  }
+
+  const PWDOTS = [...document.querySelectorAll('#s2-pw i')];
+
+  // ------------------------------------------------------------ render(t)
+  window.render = (t) => {
+    if (!ready) setup();
+    const root = document.documentElement.style;
+    root.setProperty('--px', (Math.sin(t * 0.21) * 0.6).toFixed(3));
+    root.setProperty('--py', (Math.cos(t * 0.17) * 0.5).toFixed(3));
+    for (const c of CAPS) c.el.style.opacity = (c.a === 0 ? 1 - ease(lin(t, c.b - 0.3, c.b)) : fade(t, c.a, c.b, 0.3, 0.3)).toFixed(3);
+
+    // 1: doors (0 – 5.4)
+    const o1 = 1 - ease(lin(t, 5.0, 5.5));
+    show($('#s1'), o1);
+    if (o1 > 0) {
+      show($('#s1-pc'), 1, 0, 0, 1);
+      DOORS.forEach((el, i) => { const a = ease(lin(t, 0.15 + i * 0.12, 0.55 + i * 0.12)); show(el, a, 0, 0, 0.7 + 0.3 * a); });
+      const lockIn = springAt(t - 3.3);
+      FILES.forEach((f) => {
+        const p = easeIO(lin(t, f.start, f.start + f.dur));
+        const alive = t >= f.start && t < 3.3;
+        const x = CENTER.x + (f.target.x - CENTER.x) * p - 23, y = CENTER.y + (f.target.y - CENTER.y) * p - 29;
+        f.el.style.left = px(x); f.el.style.top = px(y);
+        show(f.el, alive ? Math.min(1, p * 6) * (1 - ease(lin(p, 0.85, 1))) : 0, 0, 0, 1);
+      });
+      show($('#s1-lock'), clamp(lockIn * 1.6), 0, 0, 0.3 + 0.7 * clamp(lockIn));
+      DOORS.forEach((el) => { el.style.filter = `grayscale(${(0.7 * clamp(lockIn)).toFixed(2)})`; });
+    }
+
+    // 2: prompt (5.3 – 12.9)
+    const o2 = fade(t, 5.3, 12.9, 0.45, 0.4);
+    show($('#s2'), o2);
+    if (o2 > 0) {
+      const slide = ease(lin(t, 5.6, 6.6));
+      show($('#s2-stick'), 1, 0, 200 * slide);
+      const pIn = springAt(t - 6.8);
+      const unlockAt = 10.6;
+      const pOut = ease(lin(t, unlockAt, unlockAt + 0.4));
+      show($('#s2-prompt'), clamp(pIn * 1.5) * (1 - pOut), 40 * (1 - clamp(pIn)) - 30 * pOut, 0, 0.96 + 0.04 * clamp(pIn));
+      // typing 7.6 – 9.4
+      PWDOTS.forEach((d, i) => { d.style.opacity = t >= 7.6 + i * 0.17 ? '1' : '0'; });
+      $('#s2-caret').style.opacity = Math.floor(t * 2) % 2 ? '1' : '0';
+      // the Unlock button presses
+      const press = t > 10.2 && t < unlockAt ? 1 - 0.06 * Math.sin(lin(t, 10.2, unlockAt) * Math.PI) : 1;
+      $('#s2-go').style.transform = `scale(${press.toFixed(3)})`;
+      const okIn = springAt(t - 10.9);
+      show($('#s2-opened'), clamp(okIn * 1.5), 30 * (1 - clamp(okIn)), 0, 0.96 + 0.04 * clamp(okIn));
+    }
+
+    // 3: devices (12.6 – 18.9)
+    const o3 = fade(t, 12.6, 18.9, 0.45, 0.4);
+    show($('#s3'), o3);
+    if (o3 > 0) DEVS.forEach((el, i) => { const a = ease(lin(t, 13.0 + i * 0.35, 13.6 + i * 0.35)); show(el, a, 40 * (1 - a)); });
+
+    // 4: channels (18.6 – 24.9)
+    const o4 = fade(t, 18.6, 24.9, 0.45, 0.4);
+    show($('#s4'), o4);
+    if (o4 > 0) CHS.forEach((c, i) => {
+      const a = ease(lin(t, 18.9 + i * 0.12, 19.5 + i * 0.12)); show(c.el, a, 40 * (1 - a));
+      const locked = c.locked || (c.at && t >= c.at);
+      c.el.classList.toggle('locked', locked);
+      c.st.textContent = locked ? 'Locked' : 'Open';
+      const k = c.locked ? 1 : c.at ? ease(lin(t, c.at, c.at + 0.3)) : 0;
+      c.sw.style.setProperty('--k', px(38 * k));
+    });
+
+    // 5: schedule (24.6 – 29.9)
+    const o5 = fade(t, 24.6, 29.9, 0.45, 0.4);
+    show($('#s5'), o5);
+    if (o5 > 0) {
+      const p = lin(t, 25.2, 28.6); // the hand sweeps the whole day
+      $('#s5-hand').style.left = `${(p * 100).toFixed(2)}%`;
+      const inside = p > 0.375 && p < 0.75;
+      $('#s5-state').classList.toggle('lk', !inside);
+      $('#s5-state-t').textContent = inside ? 'Inside hours · your settings apply' : 'Outside hours · everything is locked';
+    }
+
+    // 6: activity (29.6 – 33.9)
+    const o6 = fade(t, 29.6, 33.9, 0.45, 0.4);
+    show($('#s6'), o6);
+    if (o6 > 0) {
+      EVS.forEach((el, i) => { const a = ease(lin(t, 29.9 + i * 0.18, 30.4 + i * 0.18)); show(el, a, 0, -40 * (1 - a)); });
+      const tIn = springAt(t - 32.0);
+      show($('#s6-toast'), clamp(tIn * 1.5), 24 * (1 - clamp(tIn)), 0, 0.9 + 0.1 * clamp(tIn));
+    }
+
+    // 7: end card (33.6 – 37)
+    const o7 = ease(lin(t, 33.6, 34.2));
+    show($('#s7'), o7);
+    if (o7 > 0) {
+      const a = springAt(t - 33.8);
+      show($('.end-icon'), 1, 0, 0, 0.6 + 0.4 * clamp(a));
+      [['.end-name', 34.0], ['.end-promise', 34.3], ['.end-meta', 34.5], ['#end-url', 34.7]].forEach(([sel, at]) => { const k = ease(lin(t, at, at + 0.5)); show($(sel), k, 24 * (1 - k)); });
+    }
+  };
+})();
+</script>
+</body>
+</html>

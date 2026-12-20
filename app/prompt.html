@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Portlock: device blocked</title>
+    <link rel="stylesheet" href="glass.css" />
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="prompt.js"></script>
+  </head>
+  <body class="prompt-body">
+    <form class="prompt" id="prompt-form" autocomplete="off">
+      <div class="prompt-head">
+        <img src="icons/icon-192.png" alt="" width="44" height="44" />
+        <div>
+          <p class="eyebrow" id="p-eyebrow">Device blocked</p>
+          <h1 class="title" id="p-title">USB drive</h1>
+        </div>
+        <span class="chip" id="p-count" hidden></span>
+      </div>
+      <p class="muted" id="p-text">Type the Portlock password to use this device.</p>
+
+      <div class="field" id="p-mode-field">
+        <span class="label">Access</span>
+        <div class="segmented liquid" id="p-mode" role="radiogroup" aria-label="Access">
+          <button type="button" role="radio" data-value="full" aria-selected="true">Full</button>
+          <button type="button" role="radio" data-value="readonly">Read-only</button>
+        </div>
+      </div>
+      <div class="field" id="p-time-field">
+        <span class="label">For how long</span>
+        <div class="segmented liquid" id="p-time" role="radiogroup" aria-label="Time">
+          <button type="button" role="radio" data-value="15">15 min</button>
+          <button type="button" role="radio" data-value="60">1 h</button>
+          <button type="button" role="radio" data-value="240">4 h</button>
+          <button type="button" role="radio" data-value="removed">Until removed</button>
+        </div>
+      </div>
+      <label class="switch" id="p-trust-field">
+        <input type="checkbox" id="p-trust" />
+        <span class="switch-ui"></span>
+        <span>Trust this device from now on</span>
+      </label>
+      <label class="field">
+        <span class="label">Password</span>
+        <input class="input lg" type="password" id="p-pw" autocomplete="current-password" required autofocus />
+      </label>
+      <p class="form-error" id="p-error" role="alert"></p>
+      <div class="row end">
+        <button class="btn plain" type="button" id="p-cancel">Keep blocked</button>
+        <button class="btn primary" type="submit" id="p-ok">Unlock</button>
+      </div>
+    </form>
+  </body>
+</html>
