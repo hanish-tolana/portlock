@@ -14,6 +14,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const ipc = require('../service/ipc.cjs');
+const identity = require('../service/identity.cjs');
 const pkg = require('../package.json');
 
 const APP_DIR = path.join(__dirname, '..', 'app');
@@ -34,6 +35,7 @@ let promptWin = null;
 let tray = null;
 let client = null;
 let connected = false;
+let impostor = false; // something that is not the Portlock service answered on its channel
 let reconnectTimer = null;
 let fakeService = null;
 let lastStatus = null;
@@ -53,8 +55,34 @@ function pipePath() {
   return ipc.endpoint();
 }
 
+function fakeDir() {
+  return process.env.PORTLOCK_FAKE_DIR || (app.isPackaged ? path.join(app.getPath('userData'), 'fake-service') : path.join(__dirname, '..', '.portlock-dev'));
+}
+
+// Where the service publishes the key that proves its identity (Windows, and the pretend service).
+function serviceKeyDir() {
+  if (FAKE) return fakeDir();
+  if (process.platform === 'win32') return path.join(process.env.ProgramData || 'C:\\ProgramData', 'Portlock');
+  return null;
+}
+
+// True when the program on the other end is the real service. Without a published key there is
+// nothing to check against (the service has never run here), and the connection is used as it is.
+async function isRealService(c) {
+  const dir = serviceKeyDir();
+  const key = dir && identity.readPublicKey(dir);
+  if (!key) return true;
+  const nonce = identity.newNonce();
+  try {
+    const answer = await Promise.race([c.call('hello', { nonce }), new Promise((_r, reject) => setTimeout(() => reject(new Error('no answer')), 4000))]);
+    return identity.check(key, nonce, answer?.signature);
+  } catch {
+    return false;
+  }
+}
+
 function startFakeService() {
-  const dir = process.env.PORTLOCK_FAKE_DIR || (app.isPackaged ? path.join(app.getPath('userData'), 'fake-service') : path.join(__dirname, '..', '.portlock-dev'));
+  const dir = fakeDir();
   const args = [path.join(__dirname, '..', 'service', 'index.cjs'), '--driver', 'fake', '--dir', dir, '--pipe', pipePath()];
   fakeService = spawn(process.execPath, args, { env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' }, stdio: 'ignore' });
   fakeService.on('exit', () => (fakeService = null));
@@ -65,6 +93,16 @@ function connect() {
   const c = ipc.connect(pipePath());
   client = c;
   c.socket.once('connect', async () => {
+    const real = await isRealService(c);
+    if (client !== c) return;
+    if (!real) {
+      // Never talk to it: the next thing the app would send is the password.
+      impostor = true;
+      broadcast('connection', { connected: false, impostor: true });
+      c.close();
+      return;
+    }
+    impostor = false;
     connected = true;
     clearTimeout(reconnectTimer);
     broadcast('connection', { connected: true });
@@ -78,7 +116,7 @@ function connect() {
   const lost = () => {
     if (client !== c) return;
     client = null;
-    if (connected) broadcast('connection', { connected: false });
+    if (connected) broadcast('connection', { connected: false, impostor });
     connected = false;
     updateTray();
     clearTimeout(reconnectTimer);
@@ -295,6 +333,7 @@ ipcMain.handle('portlock:info', () => ({
   platform: process.platform,
   version: pkg.version,
   connected,
+  impostor,
   fake: FAKE,
   appPath: IS_MAC ? path.resolve(app.getAppPath(), '..', '..', '..') : app.getAppPath(),
 }));
@@ -327,6 +366,11 @@ ipcMain.handle('portlock:mac-service', async (_e, action) => {
   const appPath = path.resolve(app.getAppPath(), '..', '..', '..');
   const script = path.join(appPath, 'Contents', 'Resources', 'app.asar.unpacked', 'mac', action === 'remove' ? 'uninstall.sh' : 'install.sh');
   if (!fs.existsSync(script)) return { ok: false, error: 'Install script not found inside the app' };
+  // The service starts from the app's own path at every boot. A disk image, or the temporary copy
+  // macOS runs a freshly downloaded app from, is gone after a restart.
+  if (action !== 'remove' && !isPermanentAppPath(appPath)) {
+    return { ok: false, error: 'Move Portlock to the Applications folder first, then open it from there and install the service.' };
+  }
   const shellLine = `/bin/bash ${quoteForShell(script)} ${quoteForShell(appPath)}`;
   return new Promise((resolve) => {
     execFile('/usr/bin/osascript', ['-e', `do shell script ${JSON.stringify(shellLine)} with administrator privileges`], { timeout: 120000 }, (err, stdout, stderr) => {
@@ -342,6 +386,16 @@ ipcMain.handle('portlock:win-restart-service', async () => {
     execFile('powershell.exe', ['-NoProfile', '-Command', 'Start-Process schtasks -ArgumentList "/run /tn Portlock" -Verb RunAs -WindowStyle Hidden'], { windowsHide: true }, (err) => resolve({ ok: !err, error: err?.message }));
   });
 });
+
+function isPermanentAppPath(appPath) {
+  let real = appPath;
+  try {
+    real = fs.realpathSync(appPath);
+  } catch {
+    /* keep the path as given */
+  }
+  return !/^\/Volumes\/|\/AppTranslocation\/|^\/(private\/)?var\/folders\/|^\/(private\/)?tmp\//.test(real);
+}
 
 function quoteForShell(s) {
   return "'" + String(s).replace(/'/g, "'\\''") + "'";

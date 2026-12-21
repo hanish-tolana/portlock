@@ -216,6 +216,10 @@ function renderOffline() {
     );
   }
   if (state.info?.fake) $('offline-text').textContent = 'Starting the pretend service…';
+  if (state.impostor) {
+    $('offline-text').textContent =
+      'Another program is answering in place of the Portlock service, so the app has sent it nothing. Restart the computer. If this message comes back, a program on this computer is imitating Portlock: do not type the Portlock password until an administrator has looked at it.';
+  }
 }
 
 function button(text, cls, onClick) {
@@ -448,9 +452,13 @@ function trustSheet(d) {
     .catch(quiet);
 }
 
+// True while the schedule form holds changes that are not saved yet. The service sends a fresh
+// status every few seconds; without this, each one would wipe what is being typed.
+let scheduleEdited = false;
+
 function renderSchedule() {
   const s = state.status?.schedule;
-  if (!s) return;
+  if (!s || scheduleEdited) return;
   $('sch-enabled').checked = s.enabled;
   for (const b of document.querySelectorAll('#sch-days .day')) b.setAttribute('aria-pressed', String(s.days.includes(Number(b.dataset.day))));
   $('sch-start').value = s.start.padStart(5, '0');
@@ -467,13 +475,26 @@ function readSchedule() {
   };
 }
 
+// The schedule keeps the time zone it was saved in, so changing the computer's time zone does not move it.
+function scheduleZoneNote() {
+  const zone = state.status?.schedule?.zone;
+  if (!zone) return '';
+  let here = '';
+  try {
+    here = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  } catch {
+    /* unknown */
+  }
+  return zone === here ? '' : ` (${zone} time; save again to use this computer's time zone)`;
+}
+
 function scheduleSummary() {
   const s = readSchedule();
   const names = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   $('sch-summary').textContent = !s.enabled
     ? 'Off: your settings apply around the clock'
     : s.days.length
-      ? `Your settings apply ${s.days.map((d) => names[d]).join(', ')} ${s.start}–${s.end}; everything is locked the rest of the time`
+      ? `Your settings apply ${s.days.map((d) => names[d]).join(', ')} ${s.start}–${s.end}${scheduleZoneNote()}; everything is locked the rest of the time`
       : 'No days chosen: everything would be locked all the time';
 }
 
@@ -592,6 +613,7 @@ function render() {
 
 initSegmented($('tabs'), (v) => {
   state.view = v;
+  scheduleEdited = false; // leaving the page drops edits that were not saved
   viewTransition(() => screen());
   if (v === 'activity') loadActivity();
 });
@@ -637,15 +659,25 @@ $('sch-days').addEventListener('click', (e) => {
   const b = e.target.closest('.day');
   if (!b) return;
   b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true'));
+  scheduleEdited = true;
   scheduleSummary();
 });
-for (const id of ['sch-enabled', 'sch-start', 'sch-end']) $(id).addEventListener('input', scheduleSummary);
+for (const id of ['sch-enabled', 'sch-start', 'sch-end']) {
+  $(id).addEventListener('input', () => {
+    scheduleEdited = true;
+    scheduleSummary();
+  });
+}
 
 $('schedule-form').addEventListener('submit', (e) => {
   e.preventDefault();
   const s = readSchedule();
   withPassword(s.enabled ? 'Save this schedule? Outside the hours everything will be locked.' : 'Turn the schedule off?', (auth) => call('setSchedule', { auth, schedule: s }))
-    .then(() => capsule.show('Schedule saved', { tone: 'ok' }))
+    .then(() => {
+      scheduleEdited = false;
+      capsule.show('Schedule saved', { tone: 'ok' });
+      return refresh();
+    })
     .catch(quiet);
 });
 
@@ -686,8 +718,9 @@ bridge.on('status', (s) => {
   render();
   if (state.view === 'activity') loadActivity();
 });
-bridge.on('connection', ({ connected }) => {
+bridge.on('connection', ({ connected, impostor }) => {
   state.connected = connected;
+  state.impostor = Boolean(impostor) && !connected;
   if (!connected) state.status = null;
   render();
 });
@@ -703,6 +736,7 @@ setInterval(() => {
 (async () => {
   state.info = await bridge.info();
   state.connected = state.info.connected;
+  state.impostor = Boolean(state.info.impostor) && !state.connected;
   render();
   await refresh();
 })();

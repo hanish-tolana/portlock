@@ -50,14 +50,22 @@ jobs:
           node-version: lts/*
           cache: npm
       - run: npm ci
-      - name: Check the Windows enforcement script parses
+      - name: Check the Windows scripts parse, and list this machine's devices
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $errors = $null; $tokens = $null
-          [void][System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path service/drivers/win-enforce.ps1), [ref]$tokens, [ref]$errors)
-          if ($errors.Count) { $errors | ForEach-Object { Write-Host $_.Message }; exit 1 }
-          Write-Host "win-enforce.ps1 parses with no errors"
+          foreach ($f in 'service/drivers/win-enforce.ps1', 'service/drivers/win-devices.ps1') {
+            $errors = $null; $tokens = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $f), [ref]$tokens, [ref]$errors)
+            if ($errors.Count) { $errors | ForEach-Object { Write-Host $_.Message }; exit 1 }
+            Write-Host "$f parses with no errors"
+          }
+          # The device listing must run on Windows PowerShell 5.1 (what the service uses) and print its JSON.
+          $out = powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File service/drivers/win-devices.ps1
+          Write-Host $out
+          $data = $out | ConvertFrom-Json
+          if ($null -eq $data -or $data.error -or -not ($data.PSObject.Properties.Name -contains 'devices')) { Write-Host "The device listing failed"; exit 1 }
+          Write-Host "The device listing works"
       - name: Check the Mac scripts and service files
         if: runner.os == 'macOS'
         run: |

@@ -6,7 +6,7 @@
 // The Portlock service (running as root) starts this program and talks to it over
 // pipes: one JSON object per line on stdin (commands), one JSON object per line on
 // stdout (events). It registers with Disk Arbitration so that every mount of an
-// external storage device (USB sticks, card readers, external disks) must be
+// external storage device (USB sticks, card readers, USB and Thunderbolt disks) must be
 // approved here first. Internal disks, disk images and network volumes are never
 // touched. When a key is missing from a disk's description we err on the side of
 // leaving the disk alone.
@@ -163,20 +163,42 @@ func bsdName(_ disk: DADisk) -> String? {
     return s.isEmpty ? nil : s
 }
 
-// A disk counts as external storage only when its description says so clearly.
+// The disk macOS started from, as a BSD name such as "disk3". It is never touched, even when the
+// Mac was started from an external drive: locking it would take the running system away.
+let bootDisk: String? = {
+    var st = statfs()
+    guard statfs("/", &st) == 0 else { return nil }
+    let from = withUnsafePointer(to: &st.f_mntfromname) {
+        $0.withMemoryRebound(to: CChar.self, capacity: Int(MAXPATHLEN)) { String(cString: $0) }
+    }
+    // "/dev/disk3s1s1" -> "disk3"
+    guard from.hasPrefix("/dev/disk") else { return nil }
+    let digits = from.dropFirst("/dev/disk".count).prefix { $0 >= "0" && $0 <= "9" }
+    return digits.isEmpty ? nil : "disk" + String(digits)
+}()
+
+func isBootDisk(_ bsd: String) -> Bool {
+    guard let boot = bootDisk else { return false }
+    return bsd == boot || bsd.hasPrefix(boot + "s")
+}
+
+// A disk counts as external storage only when its description says so clearly: a card, or any
+// drive that is not built in (USB, Thunderbolt, FireWire, eSATA, an external NVMe enclosure).
 func isExternalStorage(_ d: [String: Any]) -> Bool {
     if boolValue(d, kDADiskDescriptionVolumeNetworkKey) == true { return false }
     let proto = (stringValue(d, kDADiskDescriptionDeviceProtocolKey) ?? "").lowercased()
     if proto.contains("disk image") || proto.contains("virtual") { return false }
+    // Whatever holds the running system stays out of it.
+    if let url = d[kDADiskDescriptionVolumePathKey as String] as? NSURL, let path = url.path {
+        if path == "/" || path.hasPrefix("/System/Volumes/") { return false }
+    }
     let removable = boolValue(d, kDADiskDescriptionMediaRemovableKey) == true
     let isCard = proto == "sd" || proto.contains("secure digital")
     // The card slot built into some Macs reports itself as an internal device, but the card in it
     // is removable media and leaves with the user, so it is treated like a USB stick.
     if isCard && removable { return true }
     guard let internalDevice = boolValue(d, kDADiskDescriptionDeviceInternalKey) else { return false }
-    if internalDevice { return false }
-    let bus = ((stringValue(d, kDADiskDescriptionBusPathKey) ?? "") + " " + (stringValue(d, kDADiskDescriptionDevicePathKey) ?? "")).lowercased()
-    return proto == "usb" || isCard || bus.contains("usb")
+    return !internalDevice
 }
 
 func registryString(_ entry: io_registry_entry_t, _ keys: [String]) -> String? {
@@ -215,6 +237,32 @@ func usbIdentity(of disk: DADisk) -> (serial: String, vendor: String?, product: 
     return (s, vendor, product)
 }
 
+// Walks up from the disk looking for a drive serial number (NVMe and SATA controllers publish one).
+func driveSerial(of disk: DADisk) -> String? {
+    var entry: io_registry_entry_t = DADiskCopyIOMedia(disk)
+    if entry == 0 { return nil }
+    var serial: String? = nil
+    var depth = 0
+    while entry != 0 && depth < maxParentDepth {
+        serial = registryString(entry, ["Serial Number"])
+        if serial == nil,
+           let ref = IORegistryEntryCreateCFProperty(entry, "Device Characteristics" as CFString, kCFAllocatorDefault, 0),
+           let dict = ref.takeRetainedValue() as? [String: Any],
+           let s = dict["Serial Number"] as? String {
+            let trimmed = s.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !trimmed.isEmpty { serial = trimmed }
+        }
+        if serial != nil { break }
+        var parent: io_registry_entry_t = 0
+        let kr = IORegistryEntryGetParentEntry(entry, kIOServicePlane, &parent)
+        IOObjectRelease(entry)
+        entry = (kr == KERN_SUCCESS) ? parent : 0
+        depth += 1
+    }
+    if entry != 0 { IOObjectRelease(entry) }
+    return serial
+}
+
 func cleanPart(_ s: String?) -> String {
     return (s ?? "").trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: ":", with: "_")
 }
@@ -225,6 +273,11 @@ func deviceId(for disk: DADisk, _ d: [String: Any]) -> String {
     let revision = stringValue(d, kDADiskDescriptionDeviceRevisionKey)
     if let usb = usbIdentity(of: disk) {
         return "usb:" + cleanPart(usb.vendor ?? vendor) + ":" + cleanPart(usb.product ?? model) + ":" + cleanPart(usb.serial)
+    }
+    // Not a USB device (Thunderbolt, for example): its own serial number tells two drives of the
+    // same model apart. Without one, the firmware revision is the best there is.
+    if let serial = driveSerial(of: disk) {
+        return "disk:" + cleanPart(vendor) + ":" + cleanPart(model) + ":" + cleanPart(serial)
     }
     return "disk:" + cleanPart(vendor) + ":" + cleanPart(model) + ":" + cleanPart(revision)
 }
@@ -258,7 +311,7 @@ func refresh(_ info: DiskInfo, disk: DADisk, _ d: [String: Any]) {
 
 // Returns the table entry for a disk, creating it when the disk is external storage.
 func record(_ disk: DADisk) -> DiskInfo? {
-    guard let bsd = bsdName(disk), let d = describe(disk), isExternalStorage(d) else { return nil }
+    guard let bsd = bsdName(disk), !isBootDisk(bsd), let d = describe(disk), isExternalStorage(d) else { return nil }
     let info = disks[bsd] ?? DiskInfo(bsd: bsd)
     refresh(info, disk: disk, d)
     disks[bsd] = info

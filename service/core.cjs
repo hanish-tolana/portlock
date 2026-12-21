@@ -82,7 +82,17 @@ class Core {
 
   loadConfig() {
     try {
-      return normalizeConfig(JSON.parse(fs.readFileSync(this.configFile, 'utf8')));
+      const raw = JSON.parse(fs.readFileSync(this.configFile, 'utf8'));
+      const cfg = normalizeConfig(raw);
+      // A schedule saved by an older version has no time zone yet: pin it to today's, once.
+      if (raw?.schedule && raw.schedule.zone !== cfg.schedule.zone) {
+        try {
+          fs.writeFileSync(this.configFile, JSON.stringify(cfg, null, 2));
+        } catch {
+          /* it is pinned again at the next start */
+        }
+      }
+      return cfg;
     } catch {
       return normalizeConfig(null);
     }
@@ -350,11 +360,12 @@ class Core {
 
   async setSchedule(auth, sched) {
     const token = this.authorize(auth);
-    this.config.schedule = schedule.normalize(sched);
+    // Saving always pins the schedule to the computer's time zone of this moment; the app cannot choose another.
+    this.config.schedule = schedule.normalize({ ...(sched || {}), zone: schedule.systemZone() });
     this.saveConfig();
     this.scheduleOpen = schedule.isOpen(this.config.schedule, new Date(this.now()));
     const s = this.config.schedule;
-    this.log.add('schedule.changed', { detail: s.enabled ? `${s.start}–${s.end} on days ${s.days.join(',')}` : 'Off' });
+    this.log.add('schedule.changed', { detail: s.enabled ? `${s.start}–${s.end} on days ${s.days.join(',')} (${s.zone})` : 'Off' });
     await this.enforce(true);
     this.emit('state');
     return { token, schedule: s };

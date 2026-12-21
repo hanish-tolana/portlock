@@ -21,7 +21,16 @@ if [ ! -d "$APP" ]; then
   echo "There is no app at $APP" >&2
   exit 1
 fi
-APP="$(cd "$APP" && pwd)"
+APP="$(cd "$APP" && pwd -P)"
+
+# The service starts from this path at every boot, so it must be a place that stays: not the
+# disk image the app came in, and not the temporary copy macOS runs a freshly downloaded app from.
+case "$APP" in
+  /Volumes/*|*/AppTranslocation/*|/private/var/folders/*|/var/folders/*|/private/tmp/*|/tmp/*)
+    echo "Move Portlock to the Applications folder first, then open it from there and install the service again." >&2
+    exit 1
+    ;;
+esac
 
 # The plist templates ship next to this script; inside the app they live under Resources/mac.
 TEMPLATE_DIR="$HERE"
@@ -53,9 +62,30 @@ chown root:wheel "$DAEMON_PLIST" "$AGENT_PLIST"
 chmod 644 "$DAEMON_PLIST" "$AGENT_PLIST"
 plutil -lint "$DAEMON_PLIST" "$AGENT_PLIST" >/dev/null
 
-# (Re)start the service.
+# (Re)start the service. Stopping the old one takes a moment; starting the new one before it is
+# gone fails, so wait for it, then try a few times.
 launchctl bootout "system/$LABEL" 2>/dev/null || true
-launchctl bootstrap system "$DAEMON_PLIST"
+tries=0
+while launchctl print "system/$LABEL" >/dev/null 2>&1 && [ "$tries" -lt 20 ]; do
+  sleep 0.5
+  tries=$((tries + 1))
+done
+launchctl enable "system/$LABEL" 2>/dev/null || true
+started="no"
+tries=0
+while [ "$tries" -lt 5 ]; do
+  if launchctl bootstrap system "$DAEMON_PLIST" 2>/dev/null || launchctl print "system/$LABEL" >/dev/null 2>&1; then
+    started="yes"
+    break
+  fi
+  sleep 1
+  tries=$((tries + 1))
+done
+if [ "$started" != "yes" ]; then
+  echo "The service was installed but did not start. Restart the Mac, or run this again." >&2
+  exit 1
+fi
+launchctl kickstart "system/$LABEL" 2>/dev/null || true
 
 # Start the menu bar icon for the person at the console, if someone is logged in.
 CONSOLE_UID="$(stat -f %u /dev/console)"

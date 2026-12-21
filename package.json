@@ -1,7 +1,7 @@
 {
   "name": "portlock",
   "productName": "Portlock",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Data leak prevention for Windows and Mac. USB drives and phones stay blocked until the password is typed; Wi-Fi, Ethernet, Bluetooth, AirDrop and Nearby Sharing can be locked too. Everything stays on the device.",
   "main": "desktop/main.cjs",
   "author": "hanish-tolana",

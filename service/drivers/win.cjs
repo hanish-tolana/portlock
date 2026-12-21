@@ -1,15 +1,27 @@
-// Windows driver. Watches USB storage devices with pnputil and enforces the plan
+// Windows driver. Lists USB storage devices with win-devices.ps1 and enforces the plan
 // with win-enforce.ps1 (device-installation policies, adapter state, Bluetooth radio,
 // Nearby Sharing). Must run with administrator or SYSTEM rights.
+//
+// Nothing here reads translated text: devices are recognised by class GUID, hardware ID and
+// error code, so it behaves the same on every Windows display language.
 'use strict';
 
-const { execFile, spawn } = require('node:child_process');
+const { execFile } = require('node:child_process');
 const path = require('node:path');
 
 const POLL_MS = 2000;
 const REAPPLY_MS = 20000;
+const FULL_LIST_EVERY = 15; // polls; a full listing at least every 30 s even if nothing seemed to change
 const SCRIPT = path.join(__dirname, 'win-enforce.ps1');
-const STORAGE_RE = /USB\\Class_08(?:&|\s|$)|USB\\Class_06(?:&|\s|$)|USB\\MS_COMP_MTP|Class Name:\s*WPD/i;
+const LIST_SCRIPT = path.join(__dirname, 'win-devices.ps1');
+const CLASS = {
+  wpd: '{eec5ad98-8080-425f-922a-dabf3de3f69a}',
+  disk: '{4d36e967-e325-11ce-bfc1-08002be10318}',
+  cdrom: '{4d36e965-e325-11ce-bfc1-08002be10318}',
+  usb: '{36fc9e60-c465-11cf-8056-444553540000}',
+  scsiAdapter: '{4d36e97b-e325-11ce-bfc1-08002be10318}',
+};
+const isClass = (guid, name) => String(guid || '').toLowerCase() === CLASS[name];
 
 function run(file, args, { input, timeout = 60000 } = {}) {
   return new Promise((resolve, reject) => {
@@ -21,55 +33,28 @@ function run(file, args, { input, timeout = 60000 } = {}) {
   });
 }
 
-// Turns pnputil's "Key: value" blocks into objects.
-function parsePnputil(text) {
-  const blocks = String(text)
-    .split(/\r?\n\s*\r?\n/)
-    .filter((b) => /Instance ID/.test(b));
-  return blocks.map((b) => {
-    const get = (k) => (new RegExp(k + ':\\s*(.+)').exec(b)?.[1] || '').trim();
-    const ids = [...b.matchAll(/^\s{10,}(\S.*)$/gm)].map((m) => m[1].trim());
-    return {
-      id: get('Instance ID'),
-      name: get('Device Description'),
-      className: get('Class Name'),
-      status: get('Status'),
-      parent: get('Parent'),
-      children: [...b.matchAll(/^Children:\s*(.+)$/gm)].map((m) => m[1].trim()),
-      raw: b,
-      ids,
-    };
-  });
-}
-
-// Picks the USB-level device for every storage device and gives it a readable name.
-function storageDevices(all) {
-  const byId = new Map(all.map((d) => [d.id, d]));
-  const byParent = new Map();
-  for (const d of all) if (d.parent) byParent.set(d.parent, [...(byParent.get(d.parent) || []), d]);
+// Turns the output of win-devices.ps1 into the devices the app shows, each with a readable name.
+function describeDevices(list) {
   const out = [];
-  for (const d of all) {
-    if (!/^USB\\/i.test(d.id)) continue;
-    if (!STORAGE_RE.test(d.raw)) continue;
-    const labels = [];
+  for (const d of Array.isArray(list) ? list : []) {
+    if (!d || typeof d.id !== 'string' || !/^USB\\/i.test(d.id)) continue;
+    const tree = Array.isArray(d.tree) ? d.tree.filter((c) => c && typeof c.id === 'string') : [];
+    const ids = Array.isArray(d.ids) ? d.ids.map(String) : [];
     let model = '';
-    const walk = (node, depth) => {
-      if (depth > 3) return;
-      for (const c of byParent.get(node.id) || []) {
-        if (/^(DiskDrive|CDROM)$/i.test(c.className) && !model) model = c.name.replace(/\s*(USB|SCSI) Disk Device$/i, '').replace(/\s*USB Device$/i, '');
-        if (/^WPD$/i.test(c.className) && c.name && !/^\w:\\$/.test(c.name)) labels.push(c.name);
-        walk(c, depth + 1);
-      }
-    };
-    walk(d, 0);
-    const generic = /Mass Storage|Composite|Attached SCSI/i.test(d.name);
-    let name = labels.length ? labels.join(', ') : '';
+    const labels = [];
+    for (const c of tree) {
+      const name = String(c.name || '').trim();
+      if ((isClass(c.classGuid, 'disk') || isClass(c.classGuid, 'cdrom')) && !model) model = name.replace(/\s*(USB|SCSI) Disk Device$/i, '').replace(/\s*USB Device$/i, '');
+      if (isClass(c.classGuid, 'wpd') && name && !/^\w:\\$/.test(name) && !labels.includes(name)) labels.push(name);
+    }
+    // The USB-level entry of a drive only has a general name ("USB Mass Storage Device", in the display language).
+    const generic = isClass(d.classGuid, 'usb') || isClass(d.classGuid, 'scsiAdapter') || !String(d.name || '').trim();
+    let name = labels.join(', ');
     if (model) name = name ? `${name} (${model})` : model;
-    if (!name) name = generic ? `USB storage ${/VID_([0-9A-F]{4})&PID_([0-9A-F]{4})/i.exec(d.id)?.slice(1).join(':') || ''}`.trim() : d.name;
-    const phone = /^WPD$/i.test(d.className) || d.ids.some((x) => /^USB\\(Class_06(&|$)|MS_COMP_MTP)/i.test(x));
-    out.push({ id: d.id, name, blocked: !/^Started/i.test(d.status), kind: phone ? 'phone' : 'usb', status: d.status });
+    if (!name) name = generic ? `USB storage ${/VID_([0-9A-F]{4})&PID_([0-9A-F]{4})/i.exec(d.id)?.slice(1).join(':') || ''}`.trim() : String(d.name).trim();
+    const phone = isClass(d.classGuid, 'wpd') || ids.some((x) => /^USB\\(Class_06(&|$)|MS_COMP_MTP)/i.test(x));
+    out.push({ id: d.id, name, blocked: !d.started, kind: phone ? 'phone' : 'usb', below: tree.map((c) => c.id) });
   }
-  void byId;
   return out;
 }
 
@@ -98,19 +83,33 @@ class WinDriver {
     clearInterval(this.reapply);
   }
 
-  async enumerate() {
-    const text = await this.exec('pnputil.exe', ['/enum-devices', '/connected', '/ids', '/relations']);
-    return parsePnputil(text);
+  async listDevices() {
+    const out = await this.exec(this.powershell, ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', LIST_SCRIPT]);
+    const data = safeJson(out);
+    if (!data || data.error) throw new Error('Could not list devices: ' + (data?.error || 'no answer from PowerShell'));
+    return describeDevices(data.devices);
   }
 
-  async listDevices() {
-    return storageDevices(await this.enumerate());
+  // A cheap check that runs every poll: has anything in the list of connected devices changed?
+  // The text is only compared with the previous one, never read, so its language does not matter.
+  async somethingChanged() {
+    this.polls = (this.polls || 0) + 1;
+    if (this.polls % FULL_LIST_EVERY === 0) return true;
+    try {
+      const text = await this.exec('pnputil.exe', ['/enum-devices', '/connected']);
+      if (text === this.lastText) return false;
+      this.lastText = text;
+      return true;
+    } catch {
+      return true; // no quick check available: do the full listing
+    }
   }
 
   async pollOnce() {
     if (this.busy) return;
     this.busy = true;
     try {
+      if (!(await this.somethingChanged())) return;
       const now = await this.listDevices();
       const seen = new Set();
       for (const d of now) {
@@ -166,5 +165,4 @@ function safeJson(text) {
   }
 }
 
-module.exports = { WinDriver, parsePnputil, storageDevices, STORAGE_RE };
-void spawn;
+module.exports = { WinDriver, describeDevices };

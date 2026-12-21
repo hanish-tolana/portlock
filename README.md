@@ -40,8 +40,9 @@ The apps are not code-signed yet, so your computer will warn you the first time:
 
 ## What it does
 
-- **USB storage is blocked by default.** Flash drives, card readers, external disks and SSDs, phones and cameras in
-  file-transfer mode. Keyboards, mice, webcams, printers and audio devices are untouched.
+- **External storage is blocked by default.** Flash drives, card readers, external disks and SSDs. On Windows also
+  phones and cameras in file-transfer mode; on a Mac also Thunderbolt drives. Keyboards, mice, webcams, printers and
+  audio devices are untouched.
 - **A prompt appears when something is plugged in.** Type the password and choose *full* or *read-only* access, for
   15 minutes, an hour, 4 hours or until the device is removed. Unplugging a device always locks it again.
 - **Read-only mode.** Copy files from a drive, but not onto it. It can be the rule for every drive or chosen per unlock.
@@ -87,6 +88,11 @@ through IOBluetooth, and AirDrop through the per-user Finder preference.
 - **It controls storage, not every kind of transfer.** Cloud uploads, email, screenshots and the camera on a phone are
   outside its scope (locking Wi-Fi and Ethernet removes the network altogether, which may be what you want on a
   kiosk or a lab machine).
+- **A Mac does not block phones and cameras.** They do not appear as disks there (Photos and Image Capture read them
+  directly), so Portlock cannot refuse them. On Windows they are blocked like any drive. Windows in turn blocks USB
+  storage only; a Thunderbolt drive is not stopped there.
+- **The schedule trusts the computer's clock.** It keeps the time zone it was saved in, so changing the time zone (which
+  Windows allows any user) does not move it. Setting the clock itself needs an administrator, on both systems.
 - **Read-only on Windows applies to all removable drives at once** while any read-only session is open, because Windows
   offers one policy for the whole class. On a Mac each volume is mounted read-only on its own.
 - **No password recovery, by design.** Uninstalling asks for the Portlock password, undoes every rule and forgets the
@@ -163,7 +169,7 @@ and the Mac driver with a scripted helper.
 service/            the privileged background service (Node, started through the app's own binary)
   core.cjs          rules, password, sessions, schedule, log: everything that decides
   ipc.cjs           named pipe / Unix socket JSON protocol
-  drivers/win*.cjs  Windows: pnputil device polling + PowerShell policy script
+  drivers/win*      Windows: device listing and policy scripts (PowerShell)
   drivers/mac.cjs   Mac: talks to the Swift helper and networksetup
   drivers/fake.cjs  a fake driver for development and tests
 mac/                Swift helper, LaunchDaemon/LaunchAgent plists, install and uninstall scripts

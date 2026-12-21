@@ -15,7 +15,9 @@ $removable = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\RemovableStorageDevices'
 $cdpPolicy = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\System'
 # Hardware IDs of everything that stores files over USB: mass storage (sticks, card readers,
 # external disks, phones in disk mode), still-image devices (cameras, iPhones) and MTP phones.
-$denyIds = @('USB\Class_08', 'USB\Class_06', 'USB\MS_COMP_MTP', 'USBSTOR\Disk', 'USBSTOR\CdRom')
+# The block sits on the USB device itself. The disk below it is deliberately not on this list:
+# Windows would keep refusing that disk after its USB device was unlocked.
+$denyIds = @('USB\Class_08', 'USB\Class_06', 'USB\MS_COMP_MTP')
 $wpdClass = '{eec5ad98-8080-425f-922a-dabf3de3f69a}'
 $removableGuids = @('{53f56307-b6bf-11d0-94f2-00a0c91efb8b}', '{6AC27878-A6FA-4155-BA85-F98F491D4F33}', '{F33FDC04-D1AC-4E8E-9A30-19BBD4B108AE}')
 
@@ -33,6 +35,27 @@ try {
   }
 } catch { }
 
+. (Join-Path $PSScriptRoot 'win-devices.ps1')
+
+# The connected USB storage devices and everything below them. Read again after a device is started,
+# because its disk and volumes only appear then.
+$script:devices = @()
+function Read-Devices {
+  try { $script:devices = @(Get-PortlockDevices | Where-Object { $_ }) } catch { $script:devices = @(); $errors.Add("list devices: $($_.Exception.Message)") }
+}
+function Test-Allowed($id) {
+  return (-not $plan.usb.block) -or (@($plan.usb.allow | Where-Object { $_.id -eq $id }).Count -gt 0)
+}
+# Instance IDs Windows may install while USB is locked: every allowed device, plus what sits below
+# the ones that are connected (their disk, volumes and phone storage).
+function Get-AllowIds {
+  $ids = @($plan.usb.allow | ForEach-Object { [string]$_.id } | Where-Object { $_ })
+  foreach ($d in $script:devices) {
+    if ($ids -contains $d.id) { $ids += @($d.tree | ForEach-Object { [string]$_.id }) }
+  }
+  return , @($ids | Select-Object -Unique)
+}
+
 function Set-List($path, $items) {
   if (Test-Path $path) { Remove-Item $path -Recurse -Force }
   New-Item $path -Force | Out-Null
@@ -48,7 +71,9 @@ if ($cleanup) {
     if (Test-Path $cdpPolicy) { Remove-ItemProperty $cdpPolicy -Name EnableCdp -ErrorAction SilentlyContinue }
   }
   $plan = [pscustomobject]@{ usb = [pscustomobject]@{ block = $false; readOnly = $false; allow = @() }; wifi = $false; lan = $false; bluetooth = $false; sharing = $false }
+  Read-Devices
 } else {
+  Read-Devices
   Step 'policies' {
     New-Item $restrict -Force | Out-Null
     New-ItemProperty $restrict -Name AllowDenyLayered -Value 1 -PropertyType DWord -Force | Out-Null
@@ -60,7 +85,7 @@ if ($cleanup) {
     New-ItemProperty $restrict -Name AllowDeviceInstanceIDs -Value 1 -PropertyType DWord -Force | Out-Null
     Set-List (Join-Path $restrict 'DenyDeviceIDs') $denyIds
     Set-List (Join-Path $restrict 'DenyDeviceClasses') @($wpdClass)
-    Set-List (Join-Path $restrict 'AllowDeviceInstanceIDs') @($plan.usb.allow | ForEach-Object { $_.id })
+    Set-List (Join-Path $restrict 'AllowDeviceInstanceIDs') (Get-AllowIds)
     $denyWrite = if ($plan.usb.readOnly) { 1 } else { 0 }
     foreach ($g in $removableGuids) {
       $p = Join-Path $removable $g
@@ -72,22 +97,34 @@ if ($cleanup) {
 
 # Devices already connected: start the allowed ones, stop the rest.
 Step 'devices' {
-  $text = (pnputil /enum-devices /connected /ids | Out-String)
-  $blocks = $text -split "(\r?\n){2,}" | Where-Object { $_ -match 'Instance ID' }
-  foreach ($b in $blocks) {
-    $id = ([regex]::Match($b, 'Instance ID:\s*(.+)')).Groups[1].Value.Trim()
-    if (-not $id.StartsWith('USB\', 'OrdinalIgnoreCase')) { continue }
-    $isStorage = $b -match 'USB\\Class_08(&|\r|\n|$)' -or $b -match 'USB\\Class_06(&|\r|\n|$)' -or $b -match 'USB\\MS_COMP_MTP' -or $b -match 'Class Name:\s*WPD'
-    if (-not $isStorage) { continue }
-    $started = $b -match 'Status:\s*Started'
-    $allowed = (-not $plan.usb.block) -or (@($plan.usb.allow | Where-Object { $_.id -eq $id }).Count -gt 0)
-    if ($allowed -and -not $started) {
-      pnputil /enable-device "$id" | Out-Null
-      pnputil /restart-device "$id" | Out-Null
-    } elseif (-not $allowed -and $started) {
-      pnputil /disable-device "$id" | Out-Null
-    } elseif ($allowed -and $started -and $plan.restartAllowed) {
-      pnputil /restart-device "$id" | Out-Null
+  $startedSome = $false
+  foreach ($d in $script:devices) {
+    $allowed = Test-Allowed $d.id
+    if ($allowed -and -not $d.started) {
+      pnputil /enable-device "$($d.id)" | Out-Null
+      pnputil /restart-device "$($d.id)" | Out-Null
+      $startedSome = $true
+    } elseif (-not $allowed -and $d.started) {
+      pnputil /disable-device "$($d.id)" | Out-Null
+    } elseif ($allowed -and $d.started -and $plan.restartAllowed) {
+      pnputil /restart-device "$($d.id)" | Out-Null
+      $startedSome = $true
+    }
+  }
+  # A device that was just started shows its disk a moment later. Put that disk on the allow list
+  # too and start it if an earlier rule left it switched off.
+  if ($startedSome) { Start-Sleep -Milliseconds 2500; Read-Devices }
+  if (-not $cleanup) {
+    $allowPath = Join-Path $restrict 'AllowDeviceInstanceIDs'
+    $want = Get-AllowIds
+    $have = @()
+    if (Test-Path $allowPath) { $k = Get-Item $allowPath; $have = @($k.GetValueNames() | ForEach-Object { [string]$k.GetValue($_) }) }
+    if ((@($want | Sort-Object) -join '|') -ne (@($have | Sort-Object) -join '|')) { Set-List $allowPath $want }
+  }
+  foreach ($d in $script:devices) {
+    if (-not (Test-Allowed $d.id)) { continue }
+    foreach ($c in $d.tree) {
+      if (-not $c.started) { pnputil /enable-device "$($c.id)" | Out-Null }
     }
   }
 }

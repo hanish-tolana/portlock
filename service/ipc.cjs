@@ -37,7 +37,7 @@ const METHODS = {
   check: (core, p) => core.verify(p?.password),
 };
 
-function serve(core, { path = endpoint(), onReady } = {}) {
+function serve(core, { path = endpoint(), onReady, identity = null } = {}) {
   const clients = new Set();
   const server = net.createServer((socket) => {
     clients.add(socket);
@@ -60,7 +60,7 @@ function serve(core, { path = endpoint(), onReady } = {}) {
         } catch {
           continue;
         }
-        const reply = await handle(core, req);
+        const reply = await handle(core, req, identity);
         if (!socket.destroyed) socket.write(JSON.stringify(reply) + '\n');
       }
     });
@@ -102,8 +102,17 @@ function serve(core, { path = endpoint(), onReady } = {}) {
   };
 }
 
-async function handle(core, req) {
+async function handle(core, req, identity = null) {
   const id = req?.id ?? null;
+  // "hello" proves who is answering: the service signs the caller's random challenge.
+  if (req?.method === 'hello') {
+    try {
+      if (!identity) return { id, ok: true, result: { signature: null } };
+      return { id, ok: true, result: identity.sign(req.params?.nonce) };
+    } catch (err) {
+      return { id, ok: false, error: String(err?.message || err) };
+    }
+  }
   const fn = METHODS[req?.method];
   if (!fn) return { id, ok: false, error: 'Unknown request' };
   try {

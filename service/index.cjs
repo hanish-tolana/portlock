@@ -10,6 +10,7 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { Core } = require('./core.cjs');
 const ipc = require('./ipc.cjs');
+const identity = require('./identity.cjs');
 const pkg = require('../package.json');
 
 function arg(name, def) {
@@ -61,7 +62,16 @@ async function main() {
   else protectDir(dir);
   const core = new Core({ dir, driver, version: pkg.version });
   const pipe = arg('--pipe', driverKind === 'fake' && process.platform !== 'win32' ? path.join(dir, 'portlock.sock') : ipc.endpoint());
-  const server = ipc.serve(core, { path: pipe, onReady: () => console.log(`Portlock service ${pkg.version} listening on ${pipe}`) });
+  // The key that proves to the app that it is talking to this service (see identity.cjs).
+  let id = null;
+  if (process.platform === 'win32' || driverKind === 'fake') {
+    try {
+      id = identity.load(dir, { protect: driverKind !== 'fake' });
+    } catch (err) {
+      core.log.add('enforce.error', { error: 'Service key: ' + err.message });
+    }
+  }
+  const server = ipc.serve(core, { path: pipe, identity: id, onReady: () => console.log(`Portlock service ${pkg.version} listening on ${pipe}`) });
   await core.start();
 
   const quit = async () => {

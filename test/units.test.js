@@ -7,7 +7,8 @@ const path = require('node:path');
 const password = require('../service/password.cjs');
 const schedule = require('../service/schedule.cjs');
 const { csvCell, toCsv } = require('../service/log.cjs');
-const { parsePnputil, storageDevices } = require('../service/drivers/win.cjs');
+const { describeDevices, WinDriver } = require('../service/drivers/win.cjs');
+const identity = require('../service/identity.cjs');
 const ipc = require('../service/ipc.cjs');
 const { Core } = require('../service/core.cjs');
 const { FakeDriver } = require('../service/drivers/fake.cjs');
@@ -42,7 +43,7 @@ test('schedule: weekdays, overnight windows and bad input', () => {
   assert.equal(schedule.isOpen(night, new Date(2026, 2, 7, 7, 0)), false);
   assert.equal(schedule.isOpen({ enabled: false }, new Date()), true);
   const n = schedule.normalize({ enabled: true, days: [9, 'x', 2, 2], start: '25:00', end: '7:30' });
-  assert.deepEqual(n, { enabled: true, days: [2], start: '09:00', end: '7:30' });
+  assert.deepEqual(n, { enabled: true, days: [2], start: '09:00', end: '7:30', zone: schedule.systemZone() });
 });
 
 test('csv cells are quoted and formulas neutralized', () => {
@@ -56,59 +57,38 @@ test('csv cells are quoted and formulas neutralized', () => {
   assert.ok(csv.includes('Device unlocked,Stick,,full,30'));
 });
 
-const SAMPLE = `
-Instance ID:                USB\\VID_0634&PID_5602\\MSFT302329E48CAE36
-Device Description:         USB Attached SCSI (UAS) Mass Storage Device
-Class Name:                 SCSIAdapter
-Class GUID:                 {4d36e97b-e325-11ce-bfc1-08002be10318}
-Status:                     Started
-Parent:                     USB\\ROOT_HUB30\\5&22FDA8D0&0&0
-Children:                   SCSI\\DISK&VEN_MICRON&PROD_CT1000X6SSD9\\6&1A7624D5&1&000000
-Hardware IDs:               USB\\VID_0634&PID_5602&REV_0110
-                            USB\\VID_0634&PID_5602
-Compatible IDs:             USB\\Class_08&SubClass_06&Prot_62
-                            USB\\Class_08&SubClass_06
-                            USB\\Class_08
+test('schedule keeps the time zone it was saved in', () => {
+  const s = { enabled: true, days: [3], start: '09:00', end: '18:00', zone: 'Asia/Kolkata' };
+  // Wednesday 4 March 2026, 03:30 UTC is 09:00 in India.
+  assert.equal(schedule.isOpen(s, new Date('2026-03-04T03:30:00Z')), true);
+  assert.equal(schedule.isOpen(s, new Date('2026-03-04T03:29:00Z')), false);
+  // The same moment read in New York is Tuesday night: a different zone gives a different answer.
+  assert.equal(schedule.isOpen({ ...s, zone: 'America/New_York' }, new Date('2026-03-04T03:30:00Z')), false);
+  assert.equal(schedule.normalize({ zone: 'Not/AZone' }).zone, schedule.systemZone());
+  assert.deepEqual(schedule.clockIn('UTC', new Date('2026-03-08T00:00:00Z')), { day: 0, minutes: 0 });
+});
 
-Instance ID:                SCSI\\DISK&VEN_MICRON&PROD_CT1000X6SSD9\\6&1A7624D5&1&000000
-Device Description:         Micron CT1000X6SSD9 SCSI Disk Device
-Class Name:                 DiskDrive
-Status:                     Started
-Parent:                     USB\\VID_0634&PID_5602\\MSFT302329E48CAE36
-Children:                   SWD\\WPDBUSENUM\\{165a2524-80d8-11ef-8003-b6f2f17019f6}#0000000008100000
+const GUID = { usb: '{36FC9E60-C465-11CF-8056-444553540000}', scsi: '{4d36e97b-e325-11ce-bfc1-08002be10318}', disk: '{4d36e967-e325-11ce-bfc1-08002be10318}', wpd: '{eec5ad98-8080-425f-922a-dabf3de3f69a}' };
+// What win-devices.ps1 prints, here from a Windows set to German: every name is translated, the IDs are not.
+const LISTED = [
+  {
+    id: 'USB\\VID_0634&PID_5602\\MSFT302329E48CAE36',
+    name: 'Per USB angeschlossenes SCSI (UAS)-Massenspeichergerät',
+    classGuid: GUID.scsi,
+    started: true,
+    ids: ['USB\\VID_0634&PID_5602', 'USB\\Class_08&SubClass_06&Prot_62', 'USB\\Class_08'],
+    tree: [
+      { id: 'SCSI\\DISK&VEN_MICRON&PROD_CT1000X6SSD9\\6&1A7624D5&1&000000', name: 'Micron CT1000X6SSD9 SCSI Disk Device', classGuid: GUID.disk, started: true },
+      { id: 'SWD\\WPDBUSENUM\\{165a2524}#0000000008100000', name: 'HANISH', classGuid: GUID.wpd, started: true },
+    ],
+  },
+  { id: 'USB\\VID_05AC&PID_12A8&MI_00\\6&11C88F2D&1&0000', name: 'Apple iPhone', classGuid: GUID.wpd, started: false, ids: ['USB\\Class_06&SubClass_01&Prot_01', 'USB\\Class_06'], tree: [] },
+  { id: 'USB\\VID_0781&PID_5567\\4C530001', name: 'USB-Massenspeichergerät', classGuid: GUID.usb, started: false, ids: ['USB\\Class_08'], tree: [] },
+  { id: 'PCI\\VEN_8086', name: 'not a USB device', classGuid: GUID.disk, started: true, ids: [], tree: [] },
+];
 
-Instance ID:                SWD\\WPDBUSENUM\\{165a2524-80d8-11ef-8003-b6f2f17019f6}#0000000008100000
-Device Description:         HANISH
-Class Name:                 WPD
-Status:                     Started
-Parent:                     SCSI\\DISK&VEN_MICRON&PROD_CT1000X6SSD9\\6&1A7624D5&1&000000
-
-Instance ID:                USB\\VID_8087&PID_0033\\5&22fda8d0&0&10
-Device Description:         Intel(R) Wireless Bluetooth(R)
-Class Name:                 Bluetooth
-Status:                     Started
-Compatible IDs:             USB\\Class_E0&SubClass_01&Prot_01
-                            USB\\Class_E0
-
-Instance ID:                USB\\VID_05AC&PID_12A8&MI_00\\6&11C88F2D&1&0000
-Device Description:         Apple iPhone
-Class Name:                 WPD
-Status:                     Stopped
-Compatible IDs:             USB\\Class_06&SubClass_01&Prot_01
-                            USB\\Class_06
-
-Instance ID:                USB\\VID_0781&PID_5567\\4C530001
-Device Description:         USB Mass Storage Device
-Class Name:                 USB
-Status:                     Disabled
-Compatible IDs:             USB\\Class_08&SubClass_06&Prot_50
-                            USB\\Class_08
-`;
-
-test('pnputil parsing finds storage devices, names them and skips the Bluetooth radio', () => {
-  const all = parsePnputil(SAMPLE);
-  assert.equal(all.length, 6);
-  const devs = storageDevices(all);
+test('Windows devices are named and sorted by their IDs, whatever the display language', () => {
+  const devs = describeDevices(LISTED);
   assert.deepEqual(
     devs.map((d) => [d.id, d.name, d.blocked, d.kind]),
     [
@@ -117,6 +97,60 @@ test('pnputil parsing finds storage devices, names them and skips the Bluetooth 
       ['USB\\VID_0781&PID_5567\\4C530001', 'USB storage 0781:5567', true, 'usb'],
     ],
   );
+  assert.deepEqual(devs[0].below, ['SCSI\\DISK&VEN_MICRON&PROD_CT1000X6SSD9\\6&1A7624D5&1&000000', 'SWD\\WPDBUSENUM\\{165a2524}#0000000008100000']);
+  assert.deepEqual(describeDevices(null), []);
+});
+
+test('Windows driver: a full listing only when the quick check sees a change', async () => {
+  let listings = 0;
+  let text = 'one';
+  const exec = async (file, args) => {
+    if (/pnputil/i.test(file)) return text;
+    if (args.some((a) => /win-devices\.ps1$/.test(a))) {
+      listings += 1;
+      return JSON.stringify({ devices: text === 'one' ? [] : [LISTED[2]] });
+    }
+    return '{"done":[],"errors":[]}';
+  };
+  const driver = new WinDriver({ exec });
+  const seen = [];
+  driver.handlers = { onDevice: async (e) => seen.push(e) };
+  await driver.pollOnce();
+  await driver.pollOnce();
+  assert.equal(listings, 1, 'nothing changed, so no second listing');
+  text = 'two';
+  await driver.pollOnce();
+  assert.equal(listings, 2);
+  assert.deepEqual(seen.map((e) => [e.type, e.id, e.blocked]), [['arrived', 'USB\\VID_0781&PID_5567\\4C530001', true]]);
+  // A listing that fails is an error for the caller, not an empty computer.
+  const broken = new WinDriver({ exec: async () => '{"error":"WMI is not answering"}' });
+  await assert.rejects(broken.listDevices(), /WMI is not answering/);
+});
+
+test('service identity: only the holder of the key can answer the challenge', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'portlock-id-'));
+  const id = identity.load(dir);
+  const key = identity.readPublicKey(dir);
+  assert.ok(key);
+  const nonce = identity.newNonce();
+  assert.equal(identity.check(key, nonce, id.sign(nonce).signature), true);
+  assert.equal(identity.check(key, identity.newNonce(), id.sign(nonce).signature), false, 'an answer to another challenge is refused');
+  assert.equal(identity.check(key, nonce, 'AAAA'), false);
+  assert.equal(identity.check(key, nonce, null), false);
+  assert.throws(() => id.sign('short'));
+  // The same key is used again after a restart; another folder has another key.
+  assert.equal(identity.check(key, nonce, identity.load(dir).sign(nonce).signature), true);
+  const other = identity.load(fs.mkdtempSync(path.join(os.tmpdir(), 'portlock-id-')));
+  assert.equal(identity.check(key, nonce, other.sign(nonce).signature), false);
+  assert.equal(identity.readPublicKey(path.join(dir, 'nothing-here')), null);
+
+  // Over the wire: "hello" is answered with the signature, and a service without a key says so.
+  const core = new Core({ dir, driver: new FakeDriver(), version: '1' });
+  const good = await ipc.handle(core, { id: 1, method: 'hello', params: { nonce } }, id);
+  assert.equal(identity.check(key, nonce, good.result.signature), true);
+  const none = await ipc.handle(core, { id: 2, method: 'hello', params: { nonce } });
+  assert.equal(none.result.signature, null);
+  assert.equal(identity.check(key, nonce, none.result.signature), false);
 });
 
 test('ipc: requests, errors and pushed events over a real socket', async () => {
