@@ -177,14 +177,8 @@ desktop/            Electron tray app and the prompt window (main process and pr
 app/                the app's interface (plain HTML, CSS and JavaScript, no framework)
 build/              installer resources and the NSIS script (service task, uninstall gate)
 site/               the website
-media/              the explainer video scene and renderer
 test/               node:test suites
 ```
-
-## Explainer video
-
-`media/explainer.html` is the scene for the explainer, drawn with the app's own styles. `media/render.mjs` renders it
-frame by frame with headless Edge or Chrome and ffmpeg. See `media/README.md`.
 
 ## License
 
