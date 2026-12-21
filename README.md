@@ -2,7 +2,7 @@
   <img src="app/icons/icon-192.png" width="96" height="96" alt="Portlock icon">
 </p>
 
-<h1 align="center">Portlock</h1>
+<h1 align="center">Portlock: USB blocker and data leak prevention (DLP) for Windows and Mac</h1>
 
 <p align="center">
   <a href="https://hanish-tolana.github.io/portlock/media/explainer.mp4"><img src="docs/preview.gif" width="720" alt="Watch the explainer: a USB drive is plugged in, Portlock asks for the password, and Wi-Fi is locked on a schedule"></a><br>

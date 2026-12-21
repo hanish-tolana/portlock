@@ -12,11 +12,12 @@
     "url": "https://github.com/hanish-tolana/portlock.git"
   },
   "keywords": [
-    "dlp",
-    "data-leak-prevention",
     "usb-blocker",
     "usb-lock",
+    "data-leak-prevention",
+    "dlp",
     "device-control",
+    "port-blocker",
     "endpoint-security",
     "privacy",
     "windows",
