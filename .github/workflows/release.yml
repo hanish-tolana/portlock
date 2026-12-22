@@ -76,5 +76,5 @@ jobs:
         run: |
           gh release create "$GITHUB_REF_NAME" out/* \
             --repo "$GITHUB_REPOSITORY" \
-            --title "$GITHUB_REF_NAME" \
+            --title "Portlock ${GITHUB_REF_NAME#v} – USB Blocker & Data Leak Prevention" \
             --generate-notes
