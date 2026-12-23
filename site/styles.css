@@ -126,6 +126,7 @@
 }
 
 .demo-head .eyebrow {
+  display: block;
   margin: 0 0 2px;
 }
 
