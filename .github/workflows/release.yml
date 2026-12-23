@@ -16,9 +16,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Intel Mac runner: the Apple-silicon pool (macos-latest) was often too busy to start a job.
+        # Intel Mac runner: the other Mac pools were often too busy to start a job. The repository variable
+        # MAC_RUNNER picks another kind without a new commit.
         # The Mac app is universal either way, so it runs on Apple-silicon and Intel Macs.
-        os: [windows-latest, macos-15-intel]
+        os: [windows-latest, "${{ vars.MAC_RUNNER || 'macos-26-intel' }}"]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
