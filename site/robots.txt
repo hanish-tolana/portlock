@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://hanish-tolana.github.io/usb-port-blocker/sitemap.xml

@@ -1,6 +1,6 @@
-// Proof that the program answering on Portlock's channel is the real service.
+// Proof that the program answering on Drawgate's channel is the real service.
 //
-// On Windows any program can open a named pipe called "portlock" while the service is not running,
+// On Windows any program can open a named pipe called "drawgate" while the service is not running,
 // and the app would then hand it the password. So the service keeps a signing key in its protected
 // folder and publishes the matching public key in a folder that everyone can read and only
 // administrators can change. The app sends a random challenge and only goes on when the answer
@@ -12,7 +12,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 
-const PREFIX = 'portlock-hello:';
+const PREFIX = 'drawgate-hello:';
 const publicKeyFile = (dir) => path.join(dir, 'public', 'service-key.pem');
 const privateKeyFile = (dir) => path.join(dir, 'service-key.pem');
 

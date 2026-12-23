@@ -9,7 +9,7 @@ const fs = require('node:fs');
 const MAX_LINE = 64 * 1024;
 
 function endpoint(platform = process.platform) {
-  return platform === 'win32' ? '\\\\.\\pipe\\portlock' : '/var/run/portlock.sock';
+  return platform === 'win32' ? '\\\\.\\pipe\\drawgate' : '/var/run/drawgate.sock';
 }
 
 const METHODS = {
@@ -159,12 +159,12 @@ function connect(path = endpoint()) {
     pending.clear();
   };
   socket.on('error', fail);
-  socket.on('close', () => fail(new Error('Portlock service is not running')));
+  socket.on('close', () => fail(new Error('Drawgate service is not running')));
   return {
     socket,
     call(method, params = {}) {
       return new Promise((resolve, reject) => {
-        if (socket.destroyed) return reject(new Error('Portlock service is not running'));
+        if (socket.destroyed) return reject(new Error('Drawgate service is not running'));
         const id = ++seq;
         pending.set(id, { resolve, reject });
         socket.write(JSON.stringify({ id, method, params }) + '\n');

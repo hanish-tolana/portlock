@@ -1,4 +1,4 @@
-# Applies a Portlock plan on Windows. Runs as SYSTEM from the service.
+# Applies a Drawgate plan on Windows. Runs as SYSTEM from the service.
 # Reads one JSON object from stdin: { usb: { block, readOnly, allow: [{id, readOnly}] }, wifi, lan, bluetooth, sharing, cleanup }
 # Prints a JSON result. Every step is independent: one failure never stops the others.
 $ErrorActionPreference = 'Continue'
@@ -21,9 +21,9 @@ $denyIds = @('USB\Class_08', 'USB\Class_06', 'USB\MS_COMP_MTP')
 $wpdClass = '{eec5ad98-8080-425f-922a-dabf3de3f69a}'
 $removableGuids = @('{53f56307-b6bf-11d0-94f2-00a0c91efb8b}', '{6AC27878-A6FA-4155-BA85-F98F491D4F33}', '{F33FDC04-D1AC-4E8E-9A30-19BBD4B108AE}')
 
-# What Portlock itself switched off. On unlock only these are switched back on, so an adapter,
+# What Drawgate itself switched off. On unlock only these are switched back on, so an adapter,
 # Bluetooth radio or sharing setting that the user turned off stays off.
-$stateDir = Join-Path $env:ProgramData 'Portlock'
+$stateDir = Join-Path $env:ProgramData 'Drawgate'
 $stateFile = Join-Path $stateDir 'turned-off.json'
 $off = @{ net = @(); bluetooth = @(); sharing = $false }
 try {
@@ -41,7 +41,7 @@ try {
 # because its disk and volumes only appear then.
 $script:devices = @()
 function Read-Devices {
-  try { $script:devices = @(Get-PortlockDevices | Where-Object { $_ }) } catch { $script:devices = @(); $errors.Add("list devices: $($_.Exception.Message)") }
+  try { $script:devices = @(Get-DrawgateDevices | Where-Object { $_ }) } catch { $script:devices = @(); $errors.Add("list devices: $($_.Exception.Message)") }
 }
 function Test-Allowed($id) {
   return (-not $plan.usb.block) -or (@($plan.usb.allow | Where-Object { $_.id -eq $id }).Count -gt 0)

@@ -741,6 +741,9 @@ input[type="date"],
 input[type="number"],
 input[type="email"],
 input[type="url"],
+input[type="password"],
+input[type="tel"],
+input[type="datetime-local"],
 select,
 textarea {
   width: 100%;
@@ -885,7 +888,7 @@ select {
   -webkit-tap-highlight-color: transparent;
 }
 
-.segmented > button[aria-selected="true"] {
+.segmented > button:is([aria-selected="true"], [aria-checked="true"]) {
   color: var(--text);
 }
 
@@ -1377,7 +1380,7 @@ dialog.sheet::backdrop {
     display: none;
   }
 
-  .segmented > button[aria-selected="true"] {
+  .segmented > button:is([aria-selected="true"], [aria-checked="true"]) {
     forced-color-adjust: none;
     background: Highlight;
     color: HighlightText;

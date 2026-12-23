@@ -6,9 +6,11 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
     />
-    <title>Portlock: device blocked</title>
+    <title>Drawgate: device blocked</title>
     <link rel="stylesheet" href="glass.css" />
     <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="suite.css" />
+    <script src="theme.js"></script>
     <script type="module" src="prompt.js"></script>
   </head>
   <body class="prompt-body">
@@ -21,12 +23,12 @@
         </div>
         <span class="chip" id="p-count" hidden></span>
       </div>
-      <p class="muted" id="p-text">Type the Portlock password to use this device.</p>
+      <p class="muted" id="p-text">Type the Drawgate password to use this device.</p>
 
       <div class="field" id="p-mode-field">
         <span class="label">Access</span>
         <div class="segmented liquid" id="p-mode" role="radiogroup" aria-label="Access">
-          <button type="button" role="radio" data-value="full" aria-selected="true">Full</button>
+          <button type="button" role="radio" data-value="full" aria-checked="true">Full</button>
           <button type="button" role="radio" data-value="readonly">Read-only</button>
         </div>
       </div>

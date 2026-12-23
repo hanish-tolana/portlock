@@ -8,7 +8,7 @@ const { Core } = require('../service/core.cjs');
 const { FakeDriver } = require('../service/drivers/fake.cjs');
 
 function tmp() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'portlock-'));
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'drawgate-'));
 }
 
 async function boot(opts = {}) {

@@ -1,14 +1,14 @@
 #!/bin/bash
-# Installs the Portlock background service (LaunchDaemon) and the menu bar icon (LaunchAgent).
-#   sudo ./install.sh [/path/to/Portlock.app]
+# Installs the Drawgate background service (LaunchDaemon) and the menu bar icon (LaunchAgent).
+#   sudo ./install.sh [/path/to/Drawgate.app]
 # Works with the bash that ships with macOS (3.2).
 set -euo pipefail
 
-APP="${1:-/Applications/Portlock.app}"
-LABEL="io.github.hanish-tolana.portlock"
-TRAY_LABEL="io.github.hanish-tolana.portlock.tray"
-SUPPORT_DIR="/Library/Application Support/Portlock"
-LOG_DIR="/Library/Logs/Portlock"
+APP="${1:-/Applications/Drawgate.app}"
+LABEL="io.github.hanish-tolana.drawgate"
+TRAY_LABEL="io.github.hanish-tolana.drawgate.tray"
+SUPPORT_DIR="/Library/Application Support/Drawgate"
+LOG_DIR="/Library/Logs/Drawgate"
 DAEMON_PLIST="/Library/LaunchDaemons/$LABEL.plist"
 AGENT_PLIST="/Library/LaunchAgents/$TRAY_LABEL.plist"
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -27,7 +27,7 @@ APP="$(cd "$APP" && pwd -P)"
 # disk image the app came in, and not the temporary copy macOS runs a freshly downloaded app from.
 case "$APP" in
   /Volumes/*|*/AppTranslocation/*|/private/var/folders/*|/var/folders/*|/private/tmp/*|/tmp/*)
-    echo "Move Portlock to the Applications folder first, then open it from there and install the service again." >&2
+    echo "Move Drawgate to the Applications folder first, then open it from there and install the service again." >&2
     exit 1
     ;;
 esac
@@ -44,7 +44,7 @@ fi
 
 # Let the app and its helper run without the Gatekeeper quarantine flag.
 xattr -dr com.apple.quarantine "$APP" 2>/dev/null || true
-HELPER="$APP/Contents/Resources/app.asar.unpacked/mac/portlock-helper"
+HELPER="$APP/Contents/Resources/app.asar.unpacked/mac/drawgate-helper"
 if [ -f "$HELPER" ]; then
   chmod 755 "$HELPER"
 fi
@@ -96,4 +96,4 @@ if [ "$CONSOLE_UID" -ge 500 ]; then
   fi
 fi
 
-echo "Portlock is installed. Service: $LABEL  Logs: $LOG_DIR"
+echo "Drawgate is installed. Service: $LABEL  Logs: $LOG_DIR"

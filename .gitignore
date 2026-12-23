@@ -1,6 +1,6 @@
 node_modules/
 dist/
-mac/portlock-helper
-.portlock-dev/
+mac/drawgate-helper
+.drawgate-dev/
 .DS_Store
 Thumbs.db

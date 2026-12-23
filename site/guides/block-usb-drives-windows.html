@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; media-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+    <!-- search -->
+    <title>How to Block USB Drives on Windows 11 and 10 (3 Ways)</title>
+    <meta name="description" content="Stop USB sticks from working on a Windows PC while the keyboard and mouse keep working: with Group Policy, with the registry, or with a free password lock." />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <link rel="canonical" href="https://hanish-tolana.github.io/usb-port-blocker/guides/block-usb-drives-windows.html" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Drawgate" />
+    <meta property="og:title" content="How to Block USB Drives on Windows 11 and 10 (3 Ways)" />
+    <meta property="og:description" content="Stop USB sticks from working on a Windows PC while the keyboard and mouse keep working: with Group Policy, with the registry, or with a free password lock." />
+    <meta property="og:url" content="https://hanish-tolana.github.io/usb-port-blocker/guides/block-usb-drives-windows.html" />
+    <meta property="og:image" content="https://hanish-tolana.github.io/usb-port-blocker/media/share.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Drawgate: USB Port Blocker &amp; Data Leak Prevention" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"How to Block USB Drives on Windows 11 and 10 (3 Ways)","description":"Stop USB sticks from working on a Windows PC while the keyboard and mouse keep working: with Group Policy, with the registry, or with a free password lock.","url":"https://hanish-tolana.github.io/usb-port-blocker/guides/block-usb-drives-windows.html","mainEntityOfPage":"https://hanish-tolana.github.io/usb-port-blocker/guides/block-usb-drives-windows.html","image":"https://hanish-tolana.github.io/usb-port-blocker/media/share.jpg","dateModified":"2026-12-24","author":{"@type":"Person","name":"hanish-tolana","url":"https://github.com/hanish-tolana"},"about":{"@id":"https://hanish-tolana.github.io/usb-port-blocker/#app"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Drawgate","item":"https://hanish-tolana.github.io/usb-port-blocker/"},{"@type":"ListItem","position":2,"name":"Block USB drives on Windows","item":"https://hanish-tolana.github.io/usb-port-blocker/guides/block-usb-drives-windows.html"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Will my USB keyboard and mouse still work?","acceptedAnswer":{"@type":"Answer","text":"Yes. These methods target storage, not keyboards, mice, headsets or printers."}},{"@type":"Question","name":"Can I still charge a phone?","acceptedAnswer":{"@type":"Answer","text":"Yes. Blocking stops the files, not the power."}}]}]}</script>
+    <!-- /search -->
+    <meta name="theme-color" content="#06070b" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#eef0f6" media="(prefers-color-scheme: light)" />
+    <link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png" />
+    <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png" />
+    <link rel="stylesheet" href="../glass.css" />
+    <link rel="stylesheet" href="../styles.css" />
+    <link rel="stylesheet" href="../suite.css" />
+    <script src="../theme.js"></script>
+    <script type="module" src="../guide.js"></script>
+  </head>
+  <body>
+    <div class="aurora" aria-hidden="true"><div class="aurora-layer"><i></i><i></i><i></i></div></div>
+    <nav class="navbar liquid" aria-label="Main">
+      <a class="brand" href="../"><img src="../icons/icon-192.png" alt="" width="32" height="32" />Drawgate</a>
+      <div class="nav-actions"><a class="btn primary sm" href="../#download">Open Drawgate</a></div>
+    </nav>
+    <main class="guide wrap">
+      <article>
+        <p class="crumbs"><a href="../">Drawgate</a> <span aria-hidden="true">/</span> Guides</p>
+        <h1>How to Block USB Drives on Windows 11 and 10 (3 Ways)</h1>
+        <p class="guide-intro">You can block USB storage on Windows with Group Policy (Pro and Enterprise), with one registry value (every edition), or with a program that unlocks a drive when someone types a password. All three leave USB keyboards and mice alone.</p>
+        <p><a class="btn primary lg" href="../#download">Get Drawgate for Windows</a></p>
+        <h2>1. Group Policy (Windows Pro, Enterprise, Education)</h2>
+<ol><li>Press <kbd>Win</kbd>+<kbd>R</kbd>, type <code>gpedit.msc</code> and press Enter.</li><li>Go to Computer Configuration, Administrative Templates, System, <b>Removable Storage Access</b>.</li><li>Open <b>All Removable Storage classes: Deny all access</b>, choose <b>Enabled</b> and press OK.</li><li>Restart the PC, or unplug the drive and plug it in again.</li></ol>
+<p>To undo it, set the policy back to <b>Not Configured</b>.</p>
+<h2>2. The registry (every edition, Home included)</h2>
+<p>Back up the registry first; a wrong change can stop Windows from working properly. As an administrator, go to <code>HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\USBSTOR</code> and change <b>Start</b> from 3 to 4. USB sticks no longer load. Set it back to 3 to allow them again.</p>
+<p>This has gaps: it does not cover phones connected as media devices, and some fast external drives use a different driver.</p>
+<h2>3. A lock with a password</h2>
+<p>The first two are all or nothing. <a href="../">Drawgate</a> blocks USB drives and phones by default and asks for the password when one is plugged in. You can allow it once, for a set time, read only, or trust that one device for good. It also keeps a list of what was connected and when.</p>
+<h2>Which one should you use?</h2>
+<ul><li><b>Many office PCs in one domain:</b> Group Policy, managed centrally.</li><li><b>One PC that never needs a USB stick:</b> the registry value.</li><li><b>A family, shop or shared PC that sometimes does:</b> a password lock.</li></ul>
+<h2>What no blocker can do</h2>
+<p>Someone with an administrator account can undo any of these. Give everyday users a standard account, and use disk encryption so the drive cannot simply be taken out and read.</p>
+        <h2>Questions</h2>
+        <h3>Will my USB keyboard and mouse still work?</h3>
+        <p>Yes. These methods target storage, not keyboards, mice, headsets or printers.</p>
+        <h3>Can I still charge a phone?</h3>
+        <p>Yes. Blocking stops the files, not the power.</p>
+      </article>
+      <aside class="guide-more" aria-label="More guides">
+        <h2>More guides</h2>
+        <div class="guide-cards">
+          <a class="glass guide-card" href="block-usb-drives-mac.html"><h3>Block USB drives on a Mac</h3><p>macOS has no simple switch to block USB sticks. What the built-in accessory setting really does, when you need MDM, and a free password lock for one Mac.</p></a>
+          <a class="glass guide-card" href="../"><h3>Drawgate</h3><p>USB Port Blocker &amp; Data Leak Prevention. Free and open source.</p></a>
+        </div>
+      </aside>
+    </main>
+  </body>
+</html>

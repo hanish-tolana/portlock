@@ -78,15 +78,15 @@ jobs:
           swiftc -O \
             -target x86_64-apple-macos12 \
             -framework DiskArbitration -framework IOKit -framework IOBluetooth \
-            -o mac/portlock-helper-x86_64 mac/portlock-helper.swift
+            -o mac/drawgate-helper-x86_64 mac/drawgate-helper.swift
           swiftc -O \
             -target arm64-apple-macos12 \
             -framework DiskArbitration -framework IOKit -framework IOBluetooth \
-            -o mac/portlock-helper-arm64 mac/portlock-helper.swift
-          lipo -create -output mac/portlock-helper mac/portlock-helper-x86_64 mac/portlock-helper-arm64
-          rm mac/portlock-helper-x86_64 mac/portlock-helper-arm64
-          chmod +x mac/portlock-helper mac/install.sh mac/uninstall.sh
-          file mac/portlock-helper
+            -o mac/drawgate-helper-arm64 mac/drawgate-helper.swift
+          lipo -create -output mac/drawgate-helper mac/drawgate-helper-x86_64 mac/drawgate-helper-arm64
+          rm mac/drawgate-helper-x86_64 mac/drawgate-helper-arm64
+          chmod +x mac/drawgate-helper mac/install.sh mac/uninstall.sh
+          file mac/drawgate-helper
       - name: Make sure the Electron runtime is installed
         run: node node_modules/electron/install.js
       - name: Open the app and look for errors
@@ -125,7 +125,7 @@ jobs:
           codesign -dv "$app" 2>&1 | grep -E "Signature|Identifier|Format"
           cp -R "$app" /tmp/qc-app.app
           hdiutil detach /tmp/qc-dmg
-          test -x "/tmp/qc-app.app/Contents/Resources/app.asar.unpacked/mac/portlock-helper"
+          test -x "/tmp/qc-app.app/Contents/Resources/app.asar.unpacked/mac/drawgate-helper"
           "/tmp/qc-app.app/Contents/MacOS/$(basename "$bin")" --fake-service &
           pid=$!
           sleep 15

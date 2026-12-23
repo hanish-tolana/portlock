@@ -1,9 +1,9 @@
-// Portlock helper for macOS.
+// Drawgate helper for macOS.
 //
 // Build:
-//   swiftc -O -framework DiskArbitration -framework IOKit -framework IOBluetooth -o portlock-helper portlock-helper.swift
+//   swiftc -O -framework DiskArbitration -framework IOKit -framework IOBluetooth -o drawgate-helper drawgate-helper.swift
 //
-// The Portlock service (running as root) starts this program and talks to it over
+// The Drawgate service (running as root) starts this program and talks to it over
 // pipes: one JSON object per line on stdin (commands), one JSON object per line on
 // stdout (events). It registers with Disk Arbitration so that every mount of an
 // external storage device (USB sticks, card readers, USB and Thunderbolt disks) must be
@@ -104,7 +104,7 @@ let maxParentDepth = 20
 
 let session: DASession = {
     guard let s = DASessionCreate(kCFAllocatorDefault) else {
-        fputs("portlock-helper: could not create a Disk Arbitration session\n", stderr)
+        fputs("drawgate-helper: could not create a Disk Arbitration session\n", stderr)
         exit(2)
     }
     return s
@@ -388,14 +388,14 @@ let approvalCallback: DADiskMountApprovalCallback = { disk, _ in
     guard let info = record(disk) else { return nil }
     guard let readOnly = access(for: info.id) else {
         emit(info.json("blocked"))
-        return Unmanaged.passRetained(DADissenterCreate(kCFAllocatorDefault, notPermitted, "Portlock: this device is locked" as CFString))
+        return Unmanaged.passRetained(DADissenterCreate(kCFAllocatorDefault, notPermitted, "Drawgate: this device is locked" as CFString))
     }
     if !readOnly { return nil }
     // Allowed, but read-only: refuse the normal mount and do our own with the rdonly option.
     DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
         if let current = disks[bsd], !current.mounted { mountDisk(bsd: bsd, readOnly: true) }
     }
-    return Unmanaged.passRetained(DADissenterCreate(kCFAllocatorDefault, notPermitted, "Portlock: mounting read-only" as CFString))
+    return Unmanaged.passRetained(DADissenterCreate(kCFAllocatorDefault, notPermitted, "Drawgate: mounting read-only" as CFString))
 }
 
 let appearedCallback: DADiskAppearedCallback = { disk, _ in

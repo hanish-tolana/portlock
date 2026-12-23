@@ -2,12 +2,12 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<!-- Portlock background service. install.sh replaces __APP__ with the real app path. -->
+	<!-- Drawgate background service. install.sh replaces __APP__ with the real app path. -->
 	<key>Label</key>
-	<string>io.github.hanish-tolana.portlock</string>
+	<string>io.github.hanish-tolana.drawgate</string>
 	<key>ProgramArguments</key>
 	<array>
-		<string>__APP__/Contents/MacOS/Portlock</string>
+		<string>__APP__/Contents/MacOS/Drawgate</string>
 		<string>__APP__/Contents/Resources/app.asar.unpacked/service/index.cjs</string>
 	</array>
 	<key>EnvironmentVariables</key>
@@ -22,8 +22,8 @@
 	<key>ProcessType</key>
 	<string>Background</string>
 	<key>StandardOutPath</key>
-	<string>/Library/Logs/Portlock/service.log</string>
+	<string>/Library/Logs/Drawgate/service.log</string>
 	<key>StandardErrorPath</key>
-	<string>/Library/Logs/Portlock/service.error.log</string>
+	<string>/Library/Logs/Drawgate/service.error.log</string>
 </dict>
 </plist>

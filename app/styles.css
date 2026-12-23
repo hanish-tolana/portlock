@@ -1,4 +1,4 @@
-/* Portlock: app-specific styles on top of the shared glass system. */
+/* Drawgate: app-specific styles on top of the shared glass system. */
 :root {
   --accent: #0a84ff;
   --accent-2: #5ac8fa;
@@ -6,6 +6,12 @@
   --hue-2: #30d5c8;
   --hue-3: #bf5af2;
   --lock: #ff9f0a;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --accent: #0061cc; /* 5.3:1 on the light background */
+  }
 }
 
 html,

@@ -329,10 +329,13 @@ export function initSegmented(root, onChange) {
   thumb.setAttribute('aria-hidden', 'true');
   root.prepend(thumb);
   const buttons = () => [...root.querySelectorAll(':scope > button')];
+  // Tabs say "selected", radio buttons say "checked".
+  const attr = (b) => (b.getAttribute('role') === 'radio' ? 'aria-checked' : 'aria-selected');
+  const isOn = (b) => b.getAttribute(attr(b)) === 'true';
   const listeners = onChange ? [onChange] : [];
 
   const place = (animate = true) => {
-    const sel = buttons().find((b) => b.getAttribute('aria-selected') === 'true') || buttons()[0];
+    const sel = buttons().find(isOn) || buttons()[0];
     if (!sel) return;
     if (!animate) thumb.style.transition = 'none';
     thumb.style.width = `${sel.offsetWidth}px`;
@@ -343,8 +346,7 @@ export function initSegmented(root, onChange) {
   const select = (btn, fire = true) => {
     for (const b of buttons()) {
       const on = b === btn;
-      b.setAttribute('aria-selected', String(on));
-      if (b.getAttribute('role') === 'radio') b.setAttribute('aria-checked', String(on)); // radios announce aria-checked
+      b.setAttribute(attr(b), String(on));
       b.tabIndex = on ? 0 : -1;
     }
     place();
@@ -358,7 +360,7 @@ export function initSegmented(root, onChange) {
   const STEP = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
   root.addEventListener('keydown', (e) => {
     const list = buttons();
-    const i = list.findIndex((b) => b.getAttribute('aria-selected') === 'true');
+    const i = list.findIndex(isOn);
     let next;
     if (e.key in STEP) next = list[(i + STEP[e.key] + list.length) % list.length];
     else if (e.key === 'Home') next = list[0];
@@ -370,9 +372,9 @@ export function initSegmented(root, onChange) {
   });
   new ResizeObserver(() => place(false)).observe(root);
   for (const b of buttons()) {
-    const on = b.getAttribute('aria-selected') === 'true';
+    const on = isOn(b);
     b.tabIndex = on ? 0 : -1;
-    if (b.getAttribute('role') === 'radio') b.setAttribute('aria-checked', String(on));
+    b.setAttribute(attr(b), String(on));
   }
   requestAnimationFrame(() => place(false));
   root._seg = { select: (value) => select(buttons().find((b) => (b.dataset.value ?? b.textContent.trim()) === value) || buttons()[0], false), listeners, place };

@@ -1,11 +1,11 @@
 #!/bin/bash
-# Removes the Portlock service and menu bar icon and undoes every rule it set.
-#   sudo ./uninstall.sh [/path/to/Portlock.app] [--purge]
+# Removes the Drawgate service and menu bar icon and undoes every rule it set.
+#   sudo ./uninstall.sh [/path/to/Drawgate.app] [--purge]
 # --purge also deletes the settings, the event log and the service logs.
 # Works with the bash that ships with macOS (3.2).
 set -euo pipefail
 
-APP="/Applications/Portlock.app"
+APP="/Applications/Drawgate.app"
 PURGE="no"
 for arg in "$@"; do
   case "$arg" in
@@ -14,13 +14,13 @@ for arg in "$@"; do
   esac
 done
 
-LABEL="io.github.hanish-tolana.portlock"
-TRAY_LABEL="io.github.hanish-tolana.portlock.tray"
-SUPPORT_DIR="/Library/Application Support/Portlock"
-LOG_DIR="/Library/Logs/Portlock"
+LABEL="io.github.hanish-tolana.drawgate"
+TRAY_LABEL="io.github.hanish-tolana.drawgate.tray"
+SUPPORT_DIR="/Library/Application Support/Drawgate"
+LOG_DIR="/Library/Logs/Drawgate"
 DAEMON_PLIST="/Library/LaunchDaemons/$LABEL.plist"
 AGENT_PLIST="/Library/LaunchAgents/$TRAY_LABEL.plist"
-SOCKET="/var/run/portlock.sock"
+SOCKET="/var/run/drawgate.sock"
 
 if [ "$(id -u)" -ne 0 ]; then
   echo "Please run this with sudo." >&2
@@ -32,8 +32,8 @@ launchctl bootout "system/$LABEL" 2>/dev/null || true
 
 # Undo every rule: disks mounted again, radios and network services back on, AirDrop allowed.
 SERVICE="$APP/Contents/Resources/app.asar.unpacked/service/index.cjs"
-if [ -x "$APP/Contents/MacOS/Portlock" ] && [ -f "$SERVICE" ]; then
-  if ! ELECTRON_RUN_AS_NODE=1 "$APP/Contents/MacOS/Portlock" "$SERVICE" --cleanup; then
+if [ -x "$APP/Contents/MacOS/Drawgate" ] && [ -f "$SERVICE" ]; then
+  if ! ELECTRON_RUN_AS_NODE=1 "$APP/Contents/MacOS/Drawgate" "$SERVICE" --cleanup; then
     echo "Could not undo every rule. Check Wi-Fi, Ethernet, Bluetooth and AirDrop in System Settings." >&2
   fi
 else
@@ -51,4 +51,4 @@ if [ "$PURGE" = "yes" ]; then
   rm -rf "$SUPPORT_DIR" "$LOG_DIR"
 fi
 
-echo "Portlock has been removed. You can now drag $APP to the Trash."
+echo "Drawgate has been removed. You can now drag $APP to the Trash."

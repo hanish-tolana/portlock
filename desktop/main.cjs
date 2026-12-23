@@ -1,11 +1,11 @@
-// Portlock desktop app: the window, the tray icon and the unlock prompt.
+// Drawgate desktop app: the window, the tray icon and the unlock prompt.
 // It never enforces anything itself; it talks to the background service
 // (service/index.cjs, running as SYSTEM or root) over a local pipe.
 //
-//   Portlock.exe                 open the window
-//   Portlock.exe --tray          start in the tray only (used at sign-in)
-//   Portlock.exe --uninstall-check   ask for the password; exit code 0 lets the uninstaller continue
-//   Portlock.exe --fake-service  for trying the app without admin rights (starts a pretend service)
+//   Drawgate.exe                 open the window
+//   Drawgate.exe --tray          start in the tray only (used at sign-in)
+//   Drawgate.exe --uninstall-check   ask for the password; exit code 0 lets the uninstaller continue
+//   Drawgate.exe --fake-service  for trying the app without admin rights (starts a pretend service)
 'use strict';
 
 const { app, BrowserWindow, Menu, Tray, dialog, ipcMain, nativeImage, net, protocol, session, shell, screen } = require('electron');
@@ -35,7 +35,7 @@ let promptWin = null;
 let tray = null;
 let client = null;
 let connected = false;
-let impostor = false; // something that is not the Portlock service answered on its channel
+let impostor = false; // something that is not the Drawgate service answered on its channel
 let reconnectTimer = null;
 let fakeService = null;
 let lastStatus = null;
@@ -51,18 +51,18 @@ app.on('second-instance', () => showWindow());
 // ---- service connection ----------------------------------------------------
 
 function pipePath() {
-  if (FAKE) return process.platform === 'win32' ? '\\\\.\\pipe\\portlock-fake' : path.join(app.getPath('userData'), 'portlock-fake.sock');
+  if (FAKE) return process.platform === 'win32' ? '\\\\.\\pipe\\drawgate-fake' : path.join(app.getPath('userData'), 'drawgate-fake.sock');
   return ipc.endpoint();
 }
 
 function fakeDir() {
-  return process.env.PORTLOCK_FAKE_DIR || (app.isPackaged ? path.join(app.getPath('userData'), 'fake-service') : path.join(__dirname, '..', '.portlock-dev'));
+  return process.env.DRAWGATE_FAKE_DIR || (app.isPackaged ? path.join(app.getPath('userData'), 'fake-service') : path.join(__dirname, '..', '.drawgate-dev'));
 }
 
 // Where the service publishes the key that proves its identity (Windows, and the pretend service).
 function serviceKeyDir() {
   if (FAKE) return fakeDir();
-  if (process.platform === 'win32') return path.join(process.env.ProgramData || 'C:\\ProgramData', 'Portlock');
+  if (process.platform === 'win32') return path.join(process.env.ProgramData || 'C:\\ProgramData', 'Drawgate');
   return null;
 }
 
@@ -127,7 +127,7 @@ function connect() {
 }
 
 async function call(method, params) {
-  if (!client || !connected) throw new Error('Portlock service is not running');
+  if (!client || !connected) throw new Error('Drawgate service is not running');
   return client.call(method, params);
 }
 
@@ -158,7 +158,7 @@ function isSafeExternal(url) {
 
 function baseWindowOptions(extra = {}) {
   return {
-    title: 'Portlock',
+    title: 'Drawgate',
     backgroundColor: cfg.background || '#06070b',
     autoHideMenuBar: true,
     show: false,
@@ -209,7 +209,7 @@ function showWindow() {
   wireWindow(win);
   win.once('ready-to-show', () => win.show());
   win.on('close', (e) => {
-    // Closing the window keeps Portlock in the tray; Quit in the tray menu exits.
+    // Closing the window keeps Drawgate in the tray; Quit in the tray menu exits.
     if (!quitting && tray) {
       e.preventDefault();
       win.hide();
@@ -250,7 +250,7 @@ function showPrompt() {
       fullscreenable: false,
       alwaysOnTop: true,
       skipTaskbar: false,
-      title: 'Portlock: device blocked',
+      title: 'Drawgate: device blocked',
     }),
   );
   wireWindow(promptWin);
@@ -294,14 +294,14 @@ function updateTray() {
   if (!tray) return;
   const locked = connected && lastStatus?.effective?.channels?.usb === 'locked';
   tray.setImage(trayIcon(locked));
-  tray.setToolTip(`Portlock: ${trayLine()}`);
+  tray.setToolTip(`Drawgate: ${trayLine()}`);
   const menu = Menu.buildFromTemplate([
     { label: trayLine(), enabled: false },
     { type: 'separator' },
-    { label: 'Open Portlock', click: () => showWindow() },
+    { label: 'Open Drawgate', click: () => showWindow() },
     ...(lastStatus?.effective?.paused ? [{ label: 'Resume protection now', click: () => call('resume').catch(() => {}) }] : []),
     { type: 'separator' },
-    { label: 'Quit Portlock (protection stays on)', click: () => quit() },
+    { label: 'Quit Drawgate (protection stays on)', click: () => quit() },
   ]);
   tray.setContextMenu(menu);
 }
@@ -320,7 +320,7 @@ function quit() {
 
 // ---- renderer bridge ---------------------------------------------------------
 
-ipcMain.handle('portlock:call', async (_e, method, params) => {
+ipcMain.handle('drawgate:call', async (_e, method, params) => {
   if (typeof method !== 'string' || !/^[a-zA-Z]+$/.test(method)) throw new Error('Bad request');
   try {
     return { ok: true, result: await call(method, params) };
@@ -329,7 +329,7 @@ ipcMain.handle('portlock:call', async (_e, method, params) => {
   }
 });
 
-ipcMain.handle('portlock:info', () => ({
+ipcMain.handle('drawgate:info', () => ({
   platform: process.platform,
   version: pkg.version,
   connected,
@@ -338,30 +338,30 @@ ipcMain.handle('portlock:info', () => ({
   appPath: IS_MAC ? path.resolve(app.getAppPath(), '..', '..', '..') : app.getAppPath(),
 }));
 
-ipcMain.handle('portlock:save-file', async (e, { name, content }) => {
+ipcMain.handle('drawgate:save-file', async (e, { name, content }) => {
   const owner = BrowserWindow.fromWebContents(e.sender);
-  const safe = String(name || 'portlock.csv').replace(/[^\w.-]+/g, '-');
+  const safe = String(name || 'drawgate.csv').replace(/[^\w.-]+/g, '-');
   const { canceled, filePath } = await dialog.showSaveDialog(owner, { defaultPath: path.join(app.getPath('downloads'), safe), filters: [{ name: 'Spreadsheet', extensions: ['csv'] }] });
   if (canceled || !filePath) return { saved: false };
   await fs.promises.writeFile(filePath, String(content));
   return { saved: true, path: filePath };
 });
 
-ipcMain.handle('portlock:prompt-done', (_e, id) => {
+ipcMain.handle('drawgate:prompt-done', (_e, id) => {
   const i = promptQueue.findIndex((d) => d.id === id);
   if (i >= 0) promptQueue.splice(i, 1);
   if (promptQueue.length === 0 && promptWin) promptWin.close();
   else if (promptWin) promptWin.webContents.send('prompt-queue', promptQueue);
 });
 
-ipcMain.handle('portlock:prompt-queue', () => promptQueue);
+ipcMain.handle('drawgate:prompt-queue', () => promptQueue);
 
-ipcMain.handle('portlock:open-main', () => {
+ipcMain.handle('drawgate:open-main', () => {
   showWindow();
 });
 
 // macOS: install or remove the background service (asks for the admin password through the system dialog).
-ipcMain.handle('portlock:mac-service', async (_e, action) => {
+ipcMain.handle('drawgate:mac-service', async (_e, action) => {
   if (!IS_MAC) return { ok: false, error: 'Only on macOS' };
   const appPath = path.resolve(app.getAppPath(), '..', '..', '..');
   const script = path.join(appPath, 'Contents', 'Resources', 'app.asar.unpacked', 'mac', action === 'remove' ? 'uninstall.sh' : 'install.sh');
@@ -369,7 +369,7 @@ ipcMain.handle('portlock:mac-service', async (_e, action) => {
   // The service starts from the app's own path at every boot. A disk image, or the temporary copy
   // macOS runs a freshly downloaded app from, is gone after a restart.
   if (action !== 'remove' && !isPermanentAppPath(appPath)) {
-    return { ok: false, error: 'Move Portlock to the Applications folder first, then open it from there and install the service.' };
+    return { ok: false, error: 'Move Drawgate to the Applications folder first, then open it from there and install the service.' };
   }
   const shellLine = `/bin/bash ${quoteForShell(script)} ${quoteForShell(appPath)}`;
   return new Promise((resolve) => {
@@ -380,10 +380,10 @@ ipcMain.handle('portlock:mac-service', async (_e, action) => {
   });
 });
 
-ipcMain.handle('portlock:win-restart-service', async () => {
+ipcMain.handle('drawgate:win-restart-service', async () => {
   if (process.platform !== 'win32') return { ok: false };
   return new Promise((resolve) => {
-    execFile('powershell.exe', ['-NoProfile', '-Command', 'Start-Process schtasks -ArgumentList "/run /tn Portlock" -Verb RunAs -WindowStyle Hidden'], { windowsHide: true }, (err) => resolve({ ok: !err, error: err?.message }));
+    execFile('powershell.exe', ['-NoProfile', '-Command', 'Start-Process schtasks -ArgumentList "/run /tn Drawgate" -Verb RunAs -WindowStyle Hidden'], { windowsHide: true }, (err) => resolve({ ok: !err, error: err?.message }));
   });
 });
 
@@ -420,11 +420,11 @@ async function uninstallCheck() {
     app.exit(0);
     return;
   }
-  promptQueue.push({ id: '__uninstall__', name: 'Uninstall Portlock', uninstall: true });
+  promptQueue.push({ id: '__uninstall__', name: 'Uninstall Drawgate', uninstall: true });
   showPrompt();
 }
 
-ipcMain.handle('portlock:uninstall-result', (_e, ok) => {
+ipcMain.handle('drawgate:uninstall-result', (_e, ok) => {
   app.exit(ok ? 0 : 1);
 });
 

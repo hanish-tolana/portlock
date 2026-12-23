@@ -3,16 +3,16 @@
 # is translated, so it works the same on every display language.
 #
 # Run directly, it prints one JSON object: { devices: [ { id, name, classGuid, started, ids, tree } ] }
-# win-enforce.ps1 dot-sources it and calls Get-PortlockDevices itself.
+# win-enforce.ps1 dot-sources it and calls Get-DrawgateDevices itself.
 
-function Get-PortlockChildren([string]$id) {
+function Get-DrawgateChildren([string]$id) {
   try {
     $p = Get-PnpDeviceProperty -InstanceId $id -KeyName 'DEVPKEY_Device_Children' -ErrorAction Stop
     return @($p.Data | Where-Object { $_ })
   } catch { return @() }
 }
 
-function Get-PortlockDevices {
+function Get-DrawgateDevices {
   $wpd = '{eec5ad98-8080-425f-922a-dabf3de3f69a}'
   $all = @(Get-CimInstance Win32_PnPEntity -Filter 'Present = TRUE' -Property PNPDeviceID, Name, ClassGuid, ConfigManagerErrorCode, HardwareID, CompatibleID -ErrorAction Stop)
   $byId = @{}
@@ -32,7 +32,7 @@ function Get-PortlockDevices {
       $node = $queue[0]
       $queue = @($queue | Select-Object -Skip 1)
       if ($node.depth -ge 4) { continue }
-      foreach ($childId in (Get-PortlockChildren $node.id)) {
+      foreach ($childId in (Get-DrawgateChildren $node.id)) {
         $key = $childId.ToUpperInvariant()
         if ($seen[$key]) { continue }
         $seen[$key] = $true
@@ -61,7 +61,7 @@ function Get-PortlockDevices {
 if ($MyInvocation.InvocationName -ne '.') {
   $ErrorActionPreference = 'Stop'
   try {
-    $list = @(Get-PortlockDevices | Where-Object { $_ })
+    $list = @(Get-DrawgateDevices | Where-Object { $_ })
     ConvertTo-Json -InputObject ([pscustomobject]@{ devices = @($list) }) -Depth 6 -Compress
   } catch {
     ConvertTo-Json -InputObject ([pscustomobject]@{ error = [string]$_.Exception.Message }) -Compress

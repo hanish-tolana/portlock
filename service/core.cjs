@@ -1,4 +1,4 @@
-// The heart of Portlock: settings, the password, device sessions, the schedule
+// The heart of Drawgate: settings, the password, device sessions, the schedule
 // and the event log. It decides what should be locked right now and asks the
 // platform driver to make it so. It knows nothing about Windows or macOS.
 'use strict';
@@ -108,7 +108,7 @@ class Core {
   // ---- lifecycle ---------------------------------------------------------
 
   async start() {
-    this.log.add('service.start', { detail: `Portlock ${this.version}` });
+    this.log.add('service.start', { detail: `Drawgate ${this.version}` });
     await this.driver.start({
       onDevice: (evt) => this.onDeviceEvent(evt),
       onError: (err) => this.log.add('enforce.error', { error: String(err?.message || err) }),

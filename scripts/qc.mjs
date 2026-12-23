@@ -4,7 +4,8 @@
 //   - every file the web app refers to exists (HTML, CSS, imports, workers, manifest),
 //   - the offline list in sw.js matches the files the app really loads,
 //   - version numbers agree, and the desktop build settings point at real files,
-//   - links inside the README work, and no private paths or email addresses slipped in.
+//   - links inside the README work, and no private paths or email addresses slipped in,
+//   - every page is ready for search engines: title, description, address, structured data, sitemap.
 // With --live it also checks the published site and the latest release downloads.
 
 import { spawnSync } from 'node:child_process';
@@ -140,7 +141,66 @@ for (const WEB of WEBS) {
       const skipped = [...list[1].matchAll(/['"](?:\.\/)?([^'"]+)['"]/g)].map((x) => x[1]).filter((c) => c.startsWith(`${m[1]}/`));
       ok(skipped.length === 0, `${swRel}: keeps "${skipped[0]}" offline but never serves the ${m[1]}/ folder from the offline copy`);
     }
-    ok(/\b(?:CACHE|VERSION)\s*=\s*['"][a-z0-9-]+-v[\d.]+['"]/.test(sw), `${swRel}: needs a versioned cache name`);
+    ok(/\b(?:CACHE|VERSION)\s*=\s*['"][a-z0-9-]+-v[\d.]+(?:-[a-f0-9]+)?['"]/.test(sw), `${swRel}: needs a versioned cache name`);
+  }
+}
+
+// 5b. sw.js was written from the files as they are now.
+if (exists('scripts/offline.mjs')) {
+  const r = spawnSync(process.execPath, ['scripts/offline.mjs', '--check'], { cwd: ROOT, encoding: 'utf8' });
+  ok(r.status === 0, (r.stderr || 'scripts/offline.mjs failed').trim());
+}
+
+// 5c. Search engines: what they read must exist, be unique and agree with itself.
+{
+  const base = pkg.homepage?.replace(/\/?(#.*)?$/, '/') || '';
+  const unesc = (t) => t.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+  const pages = files.filter((f) => f.startsWith(`${SITE}/`) && f.endsWith('.html'));
+  const seen = { title: new Map(), description: new Map() };
+  const addresses = new Set();
+  for (const f of pages) {
+    const html = read(f);
+    const get = (re) => unesc(re.exec(html)?.[1] || '');
+    const address = base + f.slice(SITE.length + 1).replace(/^index\.html$/, '');
+    addresses.add(address);
+    const title = get(/<title>([^<]*)<\/title>/);
+    const description = get(/<meta\s+name="description"\s+content="([^"]*)"/);
+    ok(title.length >= 25 && title.length <= 65, `${f}: the title has ${title.length} characters; search results show about 60`);
+    ok(description.length >= 100 && description.length <= 170, `${f}: the description has ${description.length} characters; search results show 110 to 165`);
+    for (const [k, v] of [['title', title], ['description', description]]) {
+      ok(!seen[k].has(v), `${f}: same ${k} as ${seen[k].get(v)}`);
+      seen[k].set(v, f);
+    }
+    ok(get(/<link rel="canonical" href="([^"]*)"/) === address, `${f}: the canonical address should be ${address}`);
+    ok(get(/<meta property="og:url" content="([^"]*)"/) === address, `${f}: og:url should be ${address}`);
+    ok(get(/<meta property="og:title" content="([^"]*)"/) === title, `${f}: og:title differs from the title`);
+    ok(/<html lang="[a-z]/.test(html), `${f}: <html> needs a language`);
+    ok(/<h1[\s>]/.test(html), `${f}: needs a main heading (h1)`);
+    ok(!/<meta name="robots"[^>]*noindex/.test(html), `${f}: is hidden from search engines`);
+    const image = get(/<meta property="og:image" content="([^"]*)"/);
+    ok(image.startsWith(base) && exists(`${SITE}/${image.slice(base.length)}`), `${f}: the share picture ${image || '(none)'} does not exist`);
+    for (const m of html.matchAll(/<img\b[^>]*>/g)) ok(/\balt="/.test(m[0]), `${f}: a picture has no alt text: ${m[0].slice(0, 80)}`);
+    const data = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
+    ok(data.length > 0, `${f}: has no structured data`);
+    for (const m of data) {
+      let graph = [];
+      try {
+        graph = JSON.parse(m[1])['@graph'] || [];
+      } catch (e) {
+        fail(`${f}: structured data is not valid JSON (${e.message})`);
+      }
+      for (const g of graph) {
+        if (g['@type'] === 'SoftwareApplication') ok(g.softwareVersion === pkg.version, `${f}: structured data says version ${g.softwareVersion}, package.json says ${pkg.version}`);
+        // Search engines only accept questions that visitors can also see on the page.
+        if (g['@type'] === 'FAQPage') for (const q of g.mainEntity) ok(unesc(html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').includes(q.name), `${f}: the question "${q.name}" is in the structured data but not on the page`);
+      }
+    }
+  }
+  if (base) {
+    ok(exists(`${SITE}/sitemap.xml`) && exists(`${SITE}/robots.txt`), `${SITE}/ needs sitemap.xml and robots.txt`);
+    const listed = exists(`${SITE}/sitemap.xml`) ? [...read(`${SITE}/sitemap.xml`).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]) : [];
+    for (const a of addresses) ok(listed.includes(a), `sitemap.xml does not list ${a}`);
+    for (const a of listed) ok(addresses.has(a), `sitemap.xml lists ${a}, which does not exist`);
   }
 }
 
@@ -213,6 +273,14 @@ if (LIVE) {
     if (res.ok && SITE) {
       const title = /<title>([^<]*)<\/title>/.exec(read(`${SITE}/index.html`))?.[1];
       ok(!title || (await res.text()).includes(`<title>${title}</title>`), `the site ${pkg.homepage} does not show this app's page`);
+    }
+    // Every page of the site, and the offline list of this very version.
+    const list = SITE && exists(`${SITE}/sitemap.xml`) ? [...read(`${SITE}/sitemap.xml`).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]) : [];
+    const answers = await Promise.all([...list, `${pkg.homepage.replace(/\/?$/, '/')}robots.txt`, `${pkg.homepage.replace(/\/?$/, '/')}media/share.jpg`].map(async (u) => [u, await get(u)]));
+    for (const [u, r] of answers) ok(r.ok, `${u} answered ${r.status}`);
+    if (exists(`${SITE}/sw.js`)) {
+      const live = await get(`${pkg.homepage.replace(/\/?$/, '/')}sw.js`);
+      ok((await live.text()).includes(/VERSION = '([^']+)'/.exec(read(`${SITE}/sw.js`))?.[1]), 'the published site is not this version yet');
     }
   }
   if (repo) {

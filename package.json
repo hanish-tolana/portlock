@@ -1,15 +1,15 @@
 {
-  "name": "portlock",
-  "productName": "Portlock",
-  "version": "1.0.2",
+  "name": "drawgate",
+  "productName": "Drawgate",
+  "version": "2.0.0",
   "description": "Data leak prevention for Windows and Mac. USB drives and phones stay blocked until the password is typed; Wi-Fi, Ethernet, Bluetooth, AirDrop and Nearby Sharing can be locked too. Everything stays on the device.",
   "main": "desktop/main.cjs",
   "author": "hanish-tolana",
   "license": "MIT",
-  "homepage": "https://hanish-tolana.github.io/portlock/",
+  "homepage": "https://hanish-tolana.github.io/usb-port-blocker/",
   "repository": {
     "type": "git",
-    "url": "https://github.com/hanish-tolana/portlock.git"
+    "url": "https://github.com/hanish-tolana/usb-port-blocker.git"
   },
   "keywords": [
     "usb-blocker",
@@ -27,7 +27,7 @@
     "test": "node --test \"test/*.test.js\"",
     "start": "electron . --fake-service",
     "start:real": "electron .",
-    "service:fake": "node service/index.cjs --driver fake --dir .portlock-dev",
+    "service:fake": "node service/index.cjs --driver fake --dir .drawgate-dev",
     "dist": "electron-builder --publish never",
     "qc": "node scripts/qc.mjs",
     "smoke": "electron scripts/smoke.cjs --fake-service"
@@ -42,8 +42,8 @@
     "electron-builder": "^26.18.0"
   },
   "build": {
-    "appId": "io.github.hanish-tolana.portlock",
-    "productName": "Portlock",
+    "appId": "io.github.hanish-tolana.drawgate",
+    "productName": "Drawgate",
     "files": [
       "app/**/*",
       "desktop/**/*",
@@ -70,7 +70,7 @@
           ]
         }
       ],
-      "artifactName": "Portlock-Windows-Setup.${ext}",
+      "artifactName": "Drawgate-Windows-Setup.${ext}",
       "requestedExecutionLevel": "asInvoker"
     },
     "nsis": {
@@ -90,7 +90,7 @@
         }
       ],
       "category": "public.app-category.utilities",
-      "artifactName": "Portlock-Mac.${ext}",
+      "artifactName": "Drawgate-Mac.${ext}",
       "hardenedRuntime": false,
       "extendInfo": {
         "LSUIElement": false

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; media-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+    <!-- search -->
+    <title>How to Block USB Drives on a Mac: What Works, What Doesn’t</title>
+    <meta name="description" content="macOS has no simple switch to block USB sticks. What the built-in accessory setting really does, when you need MDM, and a free password lock for one Mac." />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <link rel="canonical" href="https://hanish-tolana.github.io/usb-port-blocker/guides/block-usb-drives-mac.html" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Drawgate" />
+    <meta property="og:title" content="How to Block USB Drives on a Mac: What Works, What Doesn’t" />
+    <meta property="og:description" content="macOS has no simple switch to block USB sticks. What the built-in accessory setting really does, when you need MDM, and a free password lock for one Mac." />
+    <meta property="og:url" content="https://hanish-tolana.github.io/usb-port-blocker/guides/block-usb-drives-mac.html" />
+    <meta property="og:image" content="https://hanish-tolana.github.io/usb-port-blocker/media/share.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Drawgate: USB Port Blocker &amp; Data Leak Prevention" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"How to Block USB Drives on a Mac: What Works, What Doesn’t","description":"macOS has no simple switch to block USB sticks. What the built-in accessory setting really does, when you need MDM, and a free password lock for one Mac.","url":"https://hanish-tolana.github.io/usb-port-blocker/guides/block-usb-drives-mac.html","mainEntityOfPage":"https://hanish-tolana.github.io/usb-port-blocker/guides/block-usb-drives-mac.html","image":"https://hanish-tolana.github.io/usb-port-blocker/media/share.jpg","dateModified":"2026-12-24","author":{"@type":"Person","name":"hanish-tolana","url":"https://github.com/hanish-tolana"},"about":{"@id":"https://hanish-tolana.github.io/usb-port-blocker/#app"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Drawgate","item":"https://hanish-tolana.github.io/usb-port-blocker/"},{"@type":"ListItem","position":2,"name":"Block USB drives on a Mac","item":"https://hanish-tolana.github.io/usb-port-blocker/guides/block-usb-drives-mac.html"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Does it slow the Mac down?","acceptedAnswer":{"@type":"Answer","text":"It waits until a device is connected and does nothing in between."}},{"@type":"Question","name":"Will my backup drive still work?","acceptedAnswer":{"@type":"Answer","text":"Yes, once you have trusted it. Do this first, so Time Machine is not interrupted."}}]}]}</script>
+    <!-- /search -->
+    <meta name="theme-color" content="#06070b" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#eef0f6" media="(prefers-color-scheme: light)" />
+    <link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png" />
+    <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png" />
+    <link rel="stylesheet" href="../glass.css" />
+    <link rel="stylesheet" href="../styles.css" />
+    <link rel="stylesheet" href="../suite.css" />
+    <script src="../theme.js"></script>
+    <script type="module" src="../guide.js"></script>
+  </head>
+  <body>
+    <div class="aurora" aria-hidden="true"><div class="aurora-layer"><i></i><i></i><i></i></div></div>
+    <nav class="navbar liquid" aria-label="Main">
+      <a class="brand" href="../"><img src="../icons/icon-192.png" alt="" width="32" height="32" />Drawgate</a>
+      <div class="nav-actions"><a class="btn primary sm" href="../#download">Open Drawgate</a></div>
+    </nav>
+    <main class="guide wrap">
+      <article>
+        <p class="crumbs"><a href="../">Drawgate</a> <span aria-hidden="true">/</span> Guides</p>
+        <h1>How to Block USB Drives on a Mac: What Works, What Doesn’t</h1>
+        <p class="guide-intro">macOS has no single switch that blocks USB sticks. Mac laptops with Apple silicon can ask before a new accessory connects, companies can restrict storage with device management, and a small background program can refuse drives until a password is typed.</p>
+        <p><a class="btn primary lg" href="../#download">Get Drawgate for Mac</a></p>
+        <h2>1. Ask before accessories connect (built in)</h2>
+<p>On Mac laptops with Apple silicon, open System Settings, then Privacy &amp; Security, and find <b>Allow accessories to connect</b>. “Ask every time” shows a question for each new accessory. Anyone who is signed in can answer it, so it protects a locked laptop on a table, not against the person using it.</p>
+<h2>2. Device management (companies)</h2>
+<p>With an MDM service, an administrator can restrict external storage on managed Macs. That is the right way for a fleet, and more than most people need for one or two computers.</p>
+<h2>3. A lock with a password</h2>
+<p><a href="../">Drawgate</a> installs a background service that refuses to mount external drives until someone types the password. You can allow a drive once, read only, for a set time, or trust it for good. It can also lock Wi-Fi, Bluetooth and AirDrop.</p>
+<h2>Honest limits on a Mac</h2>
+<ul><li>macOS does not let a program like this block phones or cameras, so photos could still be copied to a connected phone.</li><li>Someone with an administrator password can remove any such program.</li><li>FileVault should be on, so the disk cannot be read if the Mac is taken.</li></ul>
+        <h2>Questions</h2>
+        <h3>Does it slow the Mac down?</h3>
+        <p>It waits until a device is connected and does nothing in between.</p>
+        <h3>Will my backup drive still work?</h3>
+        <p>Yes, once you have trusted it. Do this first, so Time Machine is not interrupted.</p>
+      </article>
+      <aside class="guide-more" aria-label="More guides">
+        <h2>More guides</h2>
+        <div class="guide-cards">
+          <a class="glass guide-card" href="block-usb-drives-windows.html"><h3>Block USB drives on Windows</h3><p>Stop USB sticks from working on a Windows PC while the keyboard and mouse keep working: with Group Policy, with the registry, or with a free password lock.</p></a>
+          <a class="glass guide-card" href="../"><h3>Drawgate</h3><p>USB Port Blocker &amp; Data Leak Prevention. Free and open source.</p></a>
+        </div>
+      </aside>
+    </main>
+  </body>
+</html>

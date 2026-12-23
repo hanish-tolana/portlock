@@ -1,11 +1,12 @@
-// Portlock window. Everything here is display and intent; the service decides and enforces.
+// Drawgate window. Everything here is display and intent; the service decides and enforces.
 import { initFx, initSegmented, capsule, haptic, viewTransition } from './fx.js';
+import { initSuite } from './suite.js';
 
 document.documentElement.classList.remove('no-js');
 initFx({ aurora: true });
 
 const $ = (id) => document.getElementById(id);
-const bridge = window.portlock;
+const bridge = window.drawgate;
 
 const ICONS = {
   usb: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v14"/><path d="M12 3l2.5 2.5M12 3L9.5 5.5"/><circle cx="12" cy="19" r="2"/><path d="M12 11l-4-2V6.5"/><path d="M12 14l4-2V9"/><rect x="6.5" y="4.5" width="3" height="2" rx=".5"/><circle cx="16" cy="7.5" r="1.5"/></svg>',
@@ -196,7 +197,7 @@ function renderOffline() {
   const actions = $('offline-actions');
   actions.replaceChildren();
   if (isMac()) {
-    $('offline-text').textContent = 'Portlock enforces its rules from a background service with administrator rights. Install it once; macOS will ask for your Mac password.';
+    $('offline-text').textContent = 'Drawgate enforces its rules from a background service with administrator rights. Install it once; macOS will ask for your Mac password.';
     const b = button('Install the protection service', 'btn primary', async () => {
       b.disabled = true;
       const r = await bridge.macService('install');
@@ -206,7 +207,7 @@ function renderOffline() {
     });
     actions.append(b);
   } else if (state.info?.platform === 'win32') {
-    $('offline-text').textContent = 'Portlock enforces its rules from a background task that runs as SYSTEM. It starts with Windows; if it has stopped, start it again here (Windows will ask for permission).';
+    $('offline-text').textContent = 'Drawgate enforces its rules from a background task that runs as SYSTEM. It starts with Windows; if it has stopped, start it again here (Windows will ask for permission).';
     actions.append(
       button('Start the protection service', 'btn primary', async () => {
         const r = await bridge.winRestartService();
@@ -218,7 +219,7 @@ function renderOffline() {
   if (state.info?.fake) $('offline-text').textContent = 'Starting the pretend service…';
   if (state.impostor) {
     $('offline-text').textContent =
-      'Another program is answering in place of the Portlock service, so the app has sent it nothing. Restart the computer. If this message comes back, a program on this computer is imitating Portlock: do not type the Portlock password until an administrator has looked at it.';
+      'Another program is answering in place of the Drawgate service, so the app has sent it nothing. Restart the computer. If this message comes back, a program on this computer is imitating Drawgate: do not type the Drawgate password until an administrator has looked at it.';
   }
 }
 
@@ -313,7 +314,7 @@ function renderChannels() {
         b.type = 'button';
         b.setAttribute('role', 'radio');
         b.dataset.value = v;
-        b.setAttribute('aria-selected', String(v === value));
+        b.setAttribute('aria-checked', String(v === value));
         b.textContent = label;
         seg.append(b);
       }
@@ -426,8 +427,8 @@ function unlockSheet(d) {
   };
   form.onsubmit = async (e) => {
     e.preventDefault();
-    const mode = $('unlock-mode').querySelector('[aria-selected="true"]')?.dataset.value || 'full';
-    const t = $('unlock-time').querySelector('[aria-selected="true"]')?.dataset.value || '60';
+    const mode = $('unlock-mode').querySelector('[aria-checked="true"]')?.dataset.value || 'full';
+    const t = $('unlock-time').querySelector('[aria-checked="true"]')?.dataset.value || '60';
     const options = { mode, minutes: t === 'removed' ? null : Number(t), untilRemoved: t === 'removed' };
     try {
       const r = await call('unlockDevice', { auth: { password: $('unlock-pw').value }, id: d.id, options });
@@ -631,7 +632,7 @@ $('setup-form').addEventListener('submit', async (e) => {
     const r = await call('setup', { password: a });
     keepToken(r.token);
     haptic(12);
-    capsule.show('Portlock is protecting this computer', { tone: 'ok' });
+    capsule.show('Drawgate is protecting this computer', { tone: 'ok' });
     await refresh();
   } catch (err) {
     $('setup-error').textContent = err.message;
@@ -686,7 +687,7 @@ $('activity-refresh').addEventListener('click', loadActivity);
 $('activity-export').addEventListener('click', async () => {
   try {
     const csv = await call('exportCsv');
-    const r = await bridge.saveFile(`portlock-activity-${new Date().toISOString().slice(0, 10)}.csv`, csv);
+    const r = await bridge.saveFile(`drawgate-activity-${new Date().toISOString().slice(0, 10)}.csv`, csv);
     if (r.saved) capsule.show('Spreadsheet saved', { tone: 'ok' });
   } catch (err) {
     quiet(err);
@@ -740,3 +741,21 @@ setInterval(() => {
   render();
   await refresh();
 })();
+
+// ---- quick actions -------------------------------------------------------------
+
+const ready = () => state.connected && Boolean(state.status?.hasPassword);
+const tab = (v) => () => $('tabs').querySelector(`[data-value="${v}"]`).click();
+initSuite({
+  id: 'drawgate',
+  offlineNote: false,
+  commands: () => {
+    if (!ready()) return [];
+    const unlocked = (state.status.devices || []).filter((d) => d.access?.why === 'unlocked');
+    return [
+      { label: 'Lock every unlocked device now', hint: `${unlocked.length} open`, words: 'block close usb', when: () => unlocked.length > 0, run: () => Promise.all(unlocked.map((d) => call('lockDevice', { id: d.id }))).then(() => { capsule.show('Everything is locked again', { tone: 'ok' }); return refresh(); }).catch(quiet) },
+      { label: 'Look for devices again', words: 'refresh scan usb', run: () => $('refresh-devices').click() },
+      ...[['overview', 'Overview', 'USB, Wi-Fi, Bluetooth and sharing'], ['devices', 'Devices', 'Connected and trusted drives'], ['schedule', 'Schedule', 'Lock outside working hours'], ['activity', 'Activity', 'What was plugged in and when'], ['settings', 'Settings', 'Password, unlock length']].map(([v, label, hint]) => ({ group: 'Go to', label, hint, words: 'open page', run: tab(v) })),
+    ];
+  },
+});

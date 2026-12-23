@@ -19,9 +19,9 @@ function arg(name, def) {
 }
 
 function defaultDir() {
-  if (process.platform === 'win32') return path.join(process.env.ProgramData || 'C:\\ProgramData', 'Portlock');
-  if (process.platform === 'darwin') return '/Library/Application Support/Portlock';
-  return path.join(process.env.HOME || '/tmp', '.portlock');
+  if (process.platform === 'win32') return path.join(process.env.ProgramData || 'C:\\ProgramData', 'Drawgate');
+  if (process.platform === 'darwin') return '/Library/Application Support/Drawgate';
+  return path.join(process.env.HOME || '/tmp', '.drawgate');
 }
 
 // Only administrators (and the service) may read the config folder.
@@ -45,7 +45,7 @@ function makeDriver(kind, dir) {
   }
   if (process.platform === 'win32') return new (require('./drivers/win.cjs').WinDriver)();
   if (process.platform === 'darwin') return new (require('./drivers/mac.cjs').MacDriver)();
-  throw new Error('Portlock supports Windows and macOS.');
+  throw new Error('Drawgate supports Windows and macOS.');
 }
 
 async function main() {
@@ -61,7 +61,7 @@ async function main() {
   if (driverKind === 'fake') fs.mkdirSync(dir, { recursive: true });
   else protectDir(dir);
   const core = new Core({ dir, driver, version: pkg.version });
-  const pipe = arg('--pipe', driverKind === 'fake' && process.platform !== 'win32' ? path.join(dir, 'portlock.sock') : ipc.endpoint());
+  const pipe = arg('--pipe', driverKind === 'fake' && process.platform !== 'win32' ? path.join(dir, 'drawgate.sock') : ipc.endpoint());
   // The key that proves to the app that it is talking to this service (see identity.cjs).
   let id = null;
   if (process.platform === 'win32' || driverKind === 'fake') {
@@ -71,7 +71,7 @@ async function main() {
       core.log.add('enforce.error', { error: 'Service key: ' + err.message });
     }
   }
-  const server = ipc.serve(core, { path: pipe, identity: id, onReady: () => console.log(`Portlock service ${pkg.version} listening on ${pipe}`) });
+  const server = ipc.serve(core, { path: pipe, identity: id, onReady: () => console.log(`Drawgate service ${pkg.version} listening on ${pipe}`) });
   await core.start();
 
   const quit = async () => {

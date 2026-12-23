@@ -128,7 +128,7 @@ test('Windows driver: a full listing only when the quick check sees a change', a
 });
 
 test('service identity: only the holder of the key can answer the challenge', async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'portlock-id-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'drawgate-id-'));
   const id = identity.load(dir);
   const key = identity.readPublicKey(dir);
   assert.ok(key);
@@ -140,7 +140,7 @@ test('service identity: only the holder of the key can answer the challenge', as
   assert.throws(() => id.sign('short'));
   // The same key is used again after a restart; another folder has another key.
   assert.equal(identity.check(key, nonce, identity.load(dir).sign(nonce).signature), true);
-  const other = identity.load(fs.mkdtempSync(path.join(os.tmpdir(), 'portlock-id-')));
+  const other = identity.load(fs.mkdtempSync(path.join(os.tmpdir(), 'drawgate-id-')));
   assert.equal(identity.check(key, nonce, other.sign(nonce).signature), false);
   assert.equal(identity.readPublicKey(path.join(dir, 'nothing-here')), null);
 
@@ -154,11 +154,11 @@ test('service identity: only the holder of the key can answer the challenge', as
 });
 
 test('ipc: requests, errors and pushed events over a real socket', async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'portlock-ipc-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'drawgate-ipc-'));
   const driver = new FakeDriver();
   const core = new Core({ dir, driver, version: '1' });
   await core.start();
-  const sockPath = process.platform === 'win32' ? '\\\\.\\pipe\\portlock-test-' + process.pid : path.join(dir, 's.sock');
+  const sockPath = process.platform === 'win32' ? '\\\\.\\pipe\\drawgate-test-' + process.pid : path.join(dir, 's.sock');
   const server = ipc.serve(core, { path: sockPath });
   await new Promise((r) => server.server.once('listening', r));
   const client = ipc.connect(sockPath);

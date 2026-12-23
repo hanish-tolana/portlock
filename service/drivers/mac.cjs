@@ -1,4 +1,4 @@
-// macOS driver. A small root helper (mac/portlock-helper, Swift) sits on Disk Arbitration
+// macOS driver. A small root helper (mac/drawgate-helper, Swift) sits on Disk Arbitration
 // and approves or refuses every mount of an external disk; this file keeps it running,
 // turns the plan into helper commands, and handles Wi-Fi, Ethernet, Bluetooth and AirDrop
 // with networksetup and defaults. Must run as root (LaunchDaemon).
@@ -13,8 +13,8 @@ const REAPPLY_MS = 20000;
 const CACHE_MS = 60000;
 const REPLY_TIMEOUT_MS = 5000;
 const START_TIMEOUT_MS = 3000;
-const DEFAULT_HELPER = path.join(__dirname, '..', '..', 'mac', 'portlock-helper');
-const DEFAULT_STATE_FILE = '/Library/Application Support/Portlock/mac-driver-state.json';
+const DEFAULT_HELPER = path.join(__dirname, '..', '..', 'mac', 'drawgate-helper');
+const DEFAULT_STATE_FILE = '/Library/Application Support/Drawgate/mac-driver-state.json';
 const AIRDROP_DOMAIN = 'com.apple.NetworkBrowser';
 
 function run(file, args, { timeout = 60000 } = {}) {
@@ -79,7 +79,7 @@ class MacDriver {
   constructor({
     spawn = nodeSpawn,
     exec = run,
-    helper = process.env.PORTLOCK_HELPER || DEFAULT_HELPER,
+    helper = process.env.DRAWGATE_HELPER || DEFAULT_HELPER,
     stateFile = DEFAULT_STATE_FILE,
     homeExists = (user) => fs.existsSync(path.join('/Users', user)),
     restartMs = RESTART_MS,

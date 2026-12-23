@@ -17,9 +17,9 @@ function show(queueIn) {
   current = queue[0] || null;
   if (!current) return;
   const uninstall = Boolean(current.uninstall);
-  $('p-eyebrow').textContent = uninstall ? 'Portlock' : current.kind === 'phone' ? 'Phone blocked' : 'Device blocked';
-  $('p-title').textContent = uninstall ? 'Uninstall Portlock?' : current.name || 'USB device';
-  $('p-text').textContent = uninstall ? 'Type the Portlock password to allow the uninstall. Every lock will be removed.' : 'Type the Portlock password to use this device. It locks again when removed or when the time runs out.';
+  $('p-eyebrow').textContent = uninstall ? 'Drawgate' : current.kind === 'phone' ? 'Phone blocked' : 'Device blocked';
+  $('p-title').textContent = uninstall ? 'Uninstall Drawgate?' : current.name || 'USB device';
+  $('p-text').textContent = uninstall ? 'Type the Drawgate password to allow the uninstall. Every lock will be removed.' : 'Type the Drawgate password to use this device. It locks again when removed or when the time runs out.';
   $('p-mode-field').hidden = uninstall;
   $('p-time-field').hidden = uninstall;
   $('p-trust-field').hidden = uninstall;
@@ -33,7 +33,7 @@ function show(queueIn) {
 }
 
 async function status() {
-  const r = await window.portlock.call('status', {});
+  const r = await window.drawgate.call('status', {});
   return r.ok ? r.result : null;
 }
 
@@ -42,8 +42,8 @@ status().then((s) => {
   else timeSeg.select('60');
 });
 
-window.portlock.on('prompt-queue', show);
-window.portlock.promptQueue().then(show);
+window.drawgate.on('prompt-queue', show);
+window.drawgate.promptQueue().then(show);
 
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -53,19 +53,19 @@ form.addEventListener('submit', async (e) => {
   const password = $('p-pw').value;
   try {
     if (current.uninstall) {
-      const r = await window.portlock.call('check', { password });
+      const r = await window.drawgate.call('check', { password });
       if (!r.ok) throw new Error(r.error);
-      await window.portlock.uninstallResult(true);
+      await window.drawgate.uninstallResult(true);
       return;
     }
-    const mode = $('p-mode').querySelector('[aria-selected="true"]')?.dataset.value || 'full';
-    const t = $('p-time').querySelector('[aria-selected="true"]')?.dataset.value || '60';
+    const mode = $('p-mode').querySelector('[aria-checked="true"]')?.dataset.value || 'full';
+    const t = $('p-time').querySelector('[aria-checked="true"]')?.dataset.value || '60';
     const options = { mode, minutes: t === 'removed' ? null : Number(t), untilRemoved: t === 'removed' };
-    const r = await window.portlock.call('unlockDevice', { auth: { password }, id: current.id, options });
+    const r = await window.drawgate.call('unlockDevice', { auth: { password }, id: current.id, options });
     if (!r.ok) throw new Error(r.error);
-    if ($('p-trust').checked) await window.portlock.call('trust', { auth: { token: r.result.token }, id: current.id, options: { mode } });
+    if ($('p-trust').checked) await window.drawgate.call('trust', { auth: { token: r.result.token }, id: current.id, options: { mode } });
     haptic(10);
-    await window.portlock.promptDone(current.id);
+    await window.drawgate.promptDone(current.id);
   } catch (err) {
     $('p-error').textContent = err.message || 'Something went wrong.';
     $('p-pw').select();
@@ -77,8 +77,8 @@ form.addEventListener('submit', async (e) => {
 
 $('p-cancel').addEventListener('click', async () => {
   if (!current) return;
-  if (current.uninstall) await window.portlock.uninstallResult(false);
-  else await window.portlock.promptDone(current.id);
+  if (current.uninstall) await window.drawgate.uninstallResult(false);
+  else await window.drawgate.promptDone(current.id);
 });
 
 addEventListener('keydown', (e) => {

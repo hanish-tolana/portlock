@@ -1,10 +1,16 @@
-/* Portlock website */
+/* Drawgate website */
 :root {
   --accent: #0a84ff;
   --accent-2: #5ac8fa;
   --hue-1: #0a84ff;
   --hue-2: #30d5c8;
   --hue-3: #bf5af2;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --accent: #0061cc; /* 5.3:1 on the light background */
+  }
 }
 
 .skip-link {

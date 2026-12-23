@@ -8,8 +8,8 @@ const os = require('node:os');
 const path = require('node:path');
 
 // Apps with a background service are started with --fake-service; keep its pretend data out of the project.
-if (process.argv.includes('--fake-service') && !process.env.PORTLOCK_FAKE_DIR) {
-  process.env.PORTLOCK_FAKE_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'smoke-'));
+if (process.argv.includes('--fake-service') && !process.env.DRAWGATE_FAKE_DIR) {
+  process.env.DRAWGATE_FAKE_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'smoke-'));
 }
 
 const problems = [];

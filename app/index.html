@@ -7,17 +7,19 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
     />
-    <title>Portlock</title>
+    <title>Drawgate</title>
     <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png" />
     <link rel="stylesheet" href="glass.css" />
     <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="suite.css" />
+    <script src="theme.js"></script>
     <script type="module" src="app.js"></script>
   </head>
   <body>
     <nav class="navbar liquid" aria-label="Main">
       <span class="brand">
         <img src="icons/icon-192.png" alt="" width="32" height="32" />
-        Portlock
+        Drawgate
       </span>
       <div class="segmented liquid tabs" id="tabs" role="tablist" aria-label="Sections">
         <button role="tab" data-value="overview" aria-selected="true">Overview</button>
@@ -38,7 +40,7 @@
           <div class="setup-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10.5" width="16" height="10" rx="3" /><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" /><path d="M12 15v2" /></svg>
           </div>
-          <h1 class="title">Choose the Portlock password</h1>
+          <h1 class="title">Choose the Drawgate password</h1>
           <p class="lead">
             This one password unlocks USB drives, changes settings and pauses protection, for every account on this computer. There is no way to recover it, so keep it somewhere safe.
           </p>
@@ -64,7 +66,7 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9.5 17h-19L12 3z" /><path d="M12 10v4M12 17.5h.01" /></svg>
           </div>
           <h1 class="title">The protection service isn't running</h1>
-          <p class="lead" id="offline-text">Portlock enforces its rules from a background service with administrator rights. It needs to be started before anything can be locked or unlocked.</p>
+          <p class="lead" id="offline-text">Drawgate enforces its rules from a background service with administrator rights. It needs to be started before anything can be locked or unlocked.</p>
           <div class="row wrap-row" id="offline-actions"></div>
         </div>
       </section>
@@ -182,7 +184,7 @@
             <p class="muted small">How long a device stays unlocked after the password, unless you pick a different time in the prompt. Removing the device always locks it again.</p>
             <div class="segmented liquid" id="unlock-minutes" role="radiogroup" aria-label="Default unlock time">
               <button type="button" role="radio" data-value="15">15 min</button>
-              <button type="button" role="radio" data-value="30" aria-selected="true">30 min</button>
+              <button type="button" role="radio" data-value="30" aria-checked="true">30 min</button>
               <button type="button" role="radio" data-value="60">1 hour</button>
               <button type="button" role="radio" data-value="240">4 hours</button>
             </div>
@@ -197,7 +199,7 @@
           <div class="glass panel stack">
             <h2>Good to know</h2>
             <ul class="notes">
-              <li>Portlock blocks the ways files usually leave a computer. Someone with administrator rights can still uninstall it, as with any tool of this kind.</li>
+              <li>Drawgate blocks the ways files usually leave a computer. Someone with administrator rights can still uninstall it, as with any tool of this kind.</li>
               <li>Unlocking is per device and ends when it is removed or the time runs out.</li>
               <li>Read-only lets you open and copy files <em>from</em> a drive but not onto it. On Windows this applies to every drive that is open at that moment.</li>
               <li>Everything, including the log, stays on this computer. Nothing is sent anywhere.</li>
@@ -232,7 +234,7 @@
         <div class="field">
           <span class="label">Access</span>
           <div class="segmented liquid" id="unlock-mode" role="radiogroup" aria-label="Access">
-            <button type="button" role="radio" data-value="full" aria-selected="true">Full</button>
+            <button type="button" role="radio" data-value="full" aria-checked="true">Full</button>
             <button type="button" role="radio" data-value="readonly">Read-only</button>
           </div>
         </div>

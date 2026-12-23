@@ -2,12 +2,12 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<!-- Portlock menu bar icon, started at login. install.sh replaces __APP__ with the real app path. -->
+	<!-- Drawgate menu bar icon, started at login. install.sh replaces __APP__ with the real app path. -->
 	<key>Label</key>
-	<string>io.github.hanish-tolana.portlock.tray</string>
+	<string>io.github.hanish-tolana.drawgate.tray</string>
 	<key>ProgramArguments</key>
 	<array>
-		<string>__APP__/Contents/MacOS/Portlock</string>
+		<string>__APP__/Contents/MacOS/Drawgate</string>
 		<string>--tray</string>
 	</array>
 	<key>RunAtLoad</key>
